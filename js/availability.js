@@ -3,8 +3,8 @@
 // =============================================
 
 import { supabase, escapeHtml } from './supabase-client.js?v=2d21059e'
-import { CURRENT_SEASON } from './config.js?v=12ffc09f'
-import { upcomingWeeks, isUnofficialWeek } from './season-weeks.js?v=9ce6f8b2'
+import { CURRENT_SEASON } from './config.js?v=d3f0d818'
+import { upcomingWeeks, isUnofficialWeek } from './season-weeks.js?v=e3e3e1c1'
 
 /**
  * Returns the Monday of the week containing `date`.

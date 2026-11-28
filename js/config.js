@@ -85,9 +85,14 @@ export const BREAKING_NEWS = null
 // remember it is a banner still up at Christmas. After that date the
 // panel stops rendering and this whole object, the image in banners/ and
 // the .holiday rules in css/style.css can be deleted at leisure.
-export const HOLIDAY_BANNER = {
-  src: 'banners/thanksgiving-2026.jpg',
-  alt: 'Cartoon turkeys playing paddle tennis in the snow under a Happy Thanksgiving banner, with a scoreboard reading Turkeys versus Pilgrims',
-  caption: 'Happy Thanksgiving from the WBP League',
-  until: '2026-11-29'   // Sunday
-}
+// Taken down 28 Nov 2026, a day before `until` would have expired it.
+// The Thanksgiving picture is still in banners/ and the .holiday rules
+// are still in css/style.css, so the next one is this object again:
+//
+//   export const HOLIDAY_BANNER = {
+//     src: 'banners/christmas-2026.jpg',
+//     alt: 'describe the picture, not the greeting',
+//     caption: 'Merry Christmas from the WBP League',
+//     until: '2026-12-26'
+//   }
+export const HOLIDAY_BANNER = null
