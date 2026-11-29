@@ -1,0 +1,12 @@
+[
+  {
+    "countered_by": "afadabfe-5fd5-4053-b6da-af7049d2be28",
+    "created_at": "2026-11-21T02:01:44.225289+00:00",
+    "id": "562d831c-a15d-464f-b1b4-8caa56118f2c",
+    "offer_id": "330a6a2c-6f44-4067-945c-fdbb8b84a1c3",
+    "resolved_at": "2026-11-21T20:00:05.467167+00:00",
+    "risk_cents": 1000,
+    "status": "declined",
+    "win_cents": 2000
+  }
+]

@@ -4,7 +4,13 @@
     "matches": 802,
     "member_seasons": 318,
     "members": 68,
+    "scheduled_courts": 7,
     "scheduled_matches": 3,
-    "vinnys": 17
+    "season_awards": 48,
+    "settle_marks": 0,
+    "vinnys": 17,
+    "wager_counters": 1,
+    "wager_fills": 12,
+    "wager_offers": 20
   }
 }

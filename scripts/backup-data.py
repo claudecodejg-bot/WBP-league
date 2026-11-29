@@ -15,7 +15,8 @@ cannot leak anything that isn't already visible on the website.
 
 NOT covered (would need the secret key, and isn't worth putting one in CI):
   - member emails, auth_id, is_admin
-  - the availability table
+  - the availability table (RLS blocks the public key by design)
+  - reminder_log (RLS on with no policies; nothing historical in it anyway)
   - Supabase Auth login accounts (not a table; can't be dumped this way)
 """
 
@@ -47,6 +48,22 @@ TABLES = {
     # Restricted on purpose — these are the only member columns the public
     # key can read, and the only ones safe for a public repo.
     "members":           ("id,full_name,is_guest", "id"),
+    # Per-season awards (homie weeks, Vinny's nights). Historical back to
+    # 2023-24 and entered by hand, so there is no spreadsheet to re-import
+    # from if a row is lost. Added 29 Nov 2026 — it had been missing from
+    # the snapshot since the script was written.
+    "season_awards":     ("*", "id"),
+    # The wagers board. Peer-to-peer, poster-chosen odds, and the only
+    # record of who owed whom on a given Monday. Cleared by admins when a
+    # tab is settled, which makes the snapshot the only history there is.
+    "wager_offers":      ("*", "id"),
+    "wager_fills":       ("*", "id"),
+    "wager_counters":    ("*", "id"),
+    "settle_marks":      ("*", "id"),
+    # Court assignments by member id. scheduled_matches above stores the
+    # same night as names; this is the copy the wagers board reads, and the
+    # two are edited together.
+    "scheduled_courts":  ("*", "id"),
 }
 
 PAGE = 1000  # PostgREST caps a single response at 1000 rows

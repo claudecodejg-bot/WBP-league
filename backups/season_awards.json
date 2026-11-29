@@ -1,0 +1,338 @@
+[
+  {
+    "homie_weeks": 11.0,
+    "id": "007fd984-a23f-4f13-ad49-62668b358f6d",
+    "member_id": "3121f5d6-90ba-45a6-a99c-e50c9d8f31f1",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 7.0,
+    "id": "0c89b74c-fbda-4508-a19c-5b258196184c",
+    "member_id": "bf04312c-c333-43d8-8286-e9b4b8571a89",
+    "season": "2025-26",
+    "vinnys_nights": 6.0
+  },
+  {
+    "homie_weeks": 7.0,
+    "id": "13fc2bd0-fccf-4aca-95b8-395af3156be5",
+    "member_id": "ae99d5a9-5403-4ad7-adca-5672d3dcb1c3",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 10.0,
+    "id": "149cb6d1-756b-484a-ad5b-b83ef38ea898",
+    "member_id": "5c789c39-fa6d-43f9-b0d8-6125c8498968",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 13.0,
+    "id": "152a6673-3db4-445c-9fda-182ebadd4c09",
+    "member_id": "15537aa0-2461-4428-83ca-af8115ad46f7",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 10.0,
+    "id": "1c231fde-ae28-4789-9262-f89b1feafe4d",
+    "member_id": "3cabc3ee-cd64-48f1-a712-78ce17ee3442",
+    "season": "2025-26",
+    "vinnys_nights": 1.0
+  },
+  {
+    "homie_weeks": 12.0,
+    "id": "20570a79-5da4-47d9-9ef7-88ac8fd57877",
+    "member_id": "15537aa0-2461-4428-83ca-af8115ad46f7",
+    "season": "2025-26",
+    "vinnys_nights": 4.0
+  },
+  {
+    "homie_weeks": 13.0,
+    "id": "211f738d-64b4-4400-bfda-218bf632d499",
+    "member_id": "3cabc3ee-cd64-48f1-a712-78ce17ee3442",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 12.0,
+    "id": "21fec89d-1050-42c4-8d2f-8ac6b2269986",
+    "member_id": "3121f5d6-90ba-45a6-a99c-e50c9d8f31f1",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 13.0,
+    "id": "26e588bb-c008-4772-900e-378341b24cb5",
+    "member_id": "5c789c39-fa6d-43f9-b0d8-6125c8498968",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 22.0,
+    "id": "2c111bc7-b39d-439c-9060-36fbd2e912ea",
+    "member_id": "a5dab49e-a0fe-47e8-a015-4a782172b63e",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 13.0,
+    "id": "32414638-a0a1-41a5-9178-b214a826f49b",
+    "member_id": "ae99d5a9-5403-4ad7-adca-5672d3dcb1c3",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 3.0,
+    "id": "3491706d-ac16-4d39-9462-871ab8daaec2",
+    "member_id": "3121f5d6-90ba-45a6-a99c-e50c9d8f31f1",
+    "season": "2025-26",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 18.0,
+    "id": "37684dfd-bdac-4e75-914a-77775b6405f6",
+    "member_id": "a5dab49e-a0fe-47e8-a015-4a782172b63e",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 18.0,
+    "id": "39fddd47-78d0-4603-b0e0-e2045f5cda19",
+    "member_id": "15537aa0-2461-4428-83ca-af8115ad46f7",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 18.0,
+    "id": "3d1df9a2-0664-443f-865f-9d53003c714f",
+    "member_id": "a676a7e1-3b6b-4f82-8461-80d4289f7a4e",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 14.0,
+    "id": "417cd6fd-021a-43bd-856f-6fcf2b060bed",
+    "member_id": "df99e58b-b64b-4975-90e9-24676a265c23",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 10.0,
+    "id": "464897b1-02d8-490d-98ad-c52bddabd67a",
+    "member_id": "df99e58b-b64b-4975-90e9-24676a265c23",
+    "season": "2025-26",
+    "vinnys_nights": 2.0
+  },
+  {
+    "homie_weeks": 4.0,
+    "id": "47b93ddb-40eb-480d-b17d-aeea01b03317",
+    "member_id": "82a876a0-a91d-440e-8ead-06dd28b6c4fe",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 16.0,
+    "id": "4e9fc9f8-5793-47bf-9293-60589096c724",
+    "member_id": "fd139b77-891a-4e38-beb0-86de22a31ebe",
+    "season": "2025-26",
+    "vinnys_nights": 1.0
+  },
+  {
+    "homie_weeks": 13.0,
+    "id": "51cf7373-b087-4ef6-8d08-10bf0e1ed06c",
+    "member_id": "a676a7e1-3b6b-4f82-8461-80d4289f7a4e",
+    "season": "2025-26",
+    "vinnys_nights": 2.5
+  },
+  {
+    "homie_weeks": 17.0,
+    "id": "533759a2-310d-4865-b981-1201c66faed1",
+    "member_id": "afadabfe-5fd5-4053-b6da-af7049d2be28",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 18.0,
+    "id": "57c292d2-d975-4a73-baed-47624de7a9a0",
+    "member_id": "6cb7240f-4ce9-4891-943d-6493e9a38e89",
+    "season": "2025-26",
+    "vinnys_nights": 4.5
+  },
+  {
+    "homie_weeks": 8.0,
+    "id": "629b6a8d-a880-4d18-b7db-fddf9cf0b414",
+    "member_id": "5c789c39-fa6d-43f9-b0d8-6125c8498968",
+    "season": "2025-26",
+    "vinnys_nights": 2.0
+  },
+  {
+    "homie_weeks": 9.0,
+    "id": "68d55145-92db-42f5-b6d3-9ecb9927b332",
+    "member_id": "a2883f9c-7008-4726-b950-b6e74db75794",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 13.0,
+    "id": "6fdc2e78-9a7c-4961-8e6d-39c6f93796c9",
+    "member_id": "afadabfe-5fd5-4053-b6da-af7049d2be28",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 18.0,
+    "id": "78185f88-3e9c-495d-882d-ff7091392f0d",
+    "member_id": "fd139b77-891a-4e38-beb0-86de22a31ebe",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 14.0,
+    "id": "781cd5cc-7c9f-4653-9390-b09b7592535f",
+    "member_id": "a2883f9c-7008-4726-b950-b6e74db75794",
+    "season": "2025-26",
+    "vinnys_nights": 9.0
+  },
+  {
+    "homie_weeks": 15.0,
+    "id": "7a507673-6c2f-4cbc-9357-a8b21b37c408",
+    "member_id": "afadabfe-5fd5-4053-b6da-af7049d2be28",
+    "season": "2025-26",
+    "vinnys_nights": 7.0
+  },
+  {
+    "homie_weeks": 11.0,
+    "id": "7a8cdd40-bad2-4e55-ad40-4f1e9ddf8724",
+    "member_id": "bf04312c-c333-43d8-8286-e9b4b8571a89",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 9.0,
+    "id": "7f947e6d-55e2-49a2-9ddf-df37aa066725",
+    "member_id": "e242608b-cf43-4efa-a7a0-03cf032cd204",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 8.0,
+    "id": "84a5dd10-58a3-4ffd-ab05-ee6e824cfe8b",
+    "member_id": "67c3e5f0-2741-49e5-bfc1-9e06365b139d",
+    "season": "2025-26",
+    "vinnys_nights": 1.0
+  },
+  {
+    "homie_weeks": 22.0,
+    "id": "9a4f50da-fc9f-474c-a278-ef2f23453d90",
+    "member_id": "6cb7240f-4ce9-4891-943d-6493e9a38e89",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 19.0,
+    "id": "9e7a3e8b-1491-49e5-b05d-c2dc107b3a50",
+    "member_id": "fd139b77-891a-4e38-beb0-86de22a31ebe",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 13.0,
+    "id": "a43336df-0710-4ba8-8877-61be5235a0cb",
+    "member_id": "e242608b-cf43-4efa-a7a0-03cf032cd204",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 18.0,
+    "id": "a6c5e723-9a50-4178-a84b-12b1a073dcee",
+    "member_id": "a626833d-205d-4373-9bc9-91395fe54edb",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 9.0,
+    "id": "a7e2cfac-6720-422d-b6cd-62f06ea1c989",
+    "member_id": "ae99d5a9-5403-4ad7-adca-5672d3dcb1c3",
+    "season": "2025-26",
+    "vinnys_nights": 1.0
+  },
+  {
+    "homie_weeks": 20.0,
+    "id": "a9811f3b-2da6-43f8-9c79-c3fe5e20ab85",
+    "member_id": "6cb7240f-4ce9-4891-943d-6493e9a38e89",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 14.0,
+    "id": "ab4fd16f-d131-4668-8247-2fc30a7e7de6",
+    "member_id": "bf04312c-c333-43d8-8286-e9b4b8571a89",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 0.0,
+    "id": "b345acf2-8122-4380-93bb-257b47f96140",
+    "member_id": "e242608b-cf43-4efa-a7a0-03cf032cd204",
+    "season": "2025-26",
+    "vinnys_nights": 3.0
+  },
+  {
+    "homie_weeks": 7.0,
+    "id": "c1d4e807-9838-41f8-a875-30110d8f3747",
+    "member_id": "a2883f9c-7008-4726-b950-b6e74db75794",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 16.0,
+    "id": "cc23b9be-3518-43b1-9565-c83eb04b86b2",
+    "member_id": "a676a7e1-3b6b-4f82-8461-80d4289f7a4e",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 14.0,
+    "id": "cecc4a67-d830-4efc-b388-50b0a5e3c62f",
+    "member_id": "67c3e5f0-2741-49e5-bfc1-9e06365b139d",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 16.0,
+    "id": "d5dec752-3185-4fac-a2a9-b3b00756bd73",
+    "member_id": "df99e58b-b64b-4975-90e9-24676a265c23",
+    "season": "2024-25",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 18.0,
+    "id": "ec879bab-86d9-4f8a-87c8-7780824cd184",
+    "member_id": "a5dab49e-a0fe-47e8-a015-4a782172b63e",
+    "season": "2025-26",
+    "vinnys_nights": 8.0
+  },
+  {
+    "homie_weeks": 14.0,
+    "id": "ecc3addd-e5ac-4204-87e3-0c455167d08e",
+    "member_id": "3cabc3ee-cd64-48f1-a712-78ce17ee3442",
+    "season": "2023-24",
+    "vinnys_nights": null
+  },
+  {
+    "homie_weeks": 5.0,
+    "id": "fbe2435d-8c5d-421f-b9b0-c601a6b4ff35",
+    "member_id": "a626833d-205d-4373-9bc9-91395fe54edb",
+    "season": "2025-26",
+    "vinnys_nights": 2.0
+  },
+  {
+    "homie_weeks": 3.0,
+    "id": "fc189c55-7542-4436-8c44-f80ec02ae547",
+    "member_id": "67c3e5f0-2741-49e5-bfc1-9e06365b139d",
+    "season": "2024-25",
+    "vinnys_nights": null
+  }
+]
