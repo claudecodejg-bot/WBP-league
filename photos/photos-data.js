@@ -114,6 +114,9 @@ export const PHOTO_CATEGORIES = [
     label: '2025–26 Season',
     open: false,
     photos: [
+      // January outing — the rest of this season's photos are championship
+      // night, 30 March. Day of the month unknown, hence the YYYYMM name.
+      { file: 'photos/25-26/202601-rikos-outing.jpg', caption: "2026 January Outing at Riko's" },
       { file: 'photos/25-26/20260330-group-photo-1.jpg', caption: '2026 WBP Group Photo' },
       { file: 'photos/25-26/screenshot_20260331_143918_google.jpg', caption: '2026 WBP Group Photo' },
       { file: 'photos/25-26/20260330-wbp-rainbow.jpg', caption: '2026 WBP Rainbow' },
