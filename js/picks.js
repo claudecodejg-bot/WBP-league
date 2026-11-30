@@ -527,7 +527,7 @@ function renderOpenBoard() {
     return `<li class="live-bet">
       <div class="live-bet-card">
         <span class="live-bet-team">
-          <span class="live-bet-you">${mine ? "You're on" : 'You back'}</span>
+          <span class="live-bet-you">${mine ? "You're on" : 'You take'}</span>
           ${escapeHtml(yours)}
         </span>
         <span class="live-bet-against">vs ${escapeHtml(theirs)}</span>
