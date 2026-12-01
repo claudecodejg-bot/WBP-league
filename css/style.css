@@ -4382,3 +4382,51 @@ footer {
 @media (max-width: 600px) {
   .holiday-caption { font-size: 0.84rem; padding: 0.5rem 0.7rem 0.55rem; }
 }
+
+/* ── Admin: recent matches table and the score editor ──────────────────
+   The table is five columns and does not fit a phone, so it scrolls
+   inside its card rather than pushing the whole page sideways.
+   The editor gets opened at the club on a phone as often as at a desk,
+   so below 520px each team name moves above its own three boxes and the
+   boxes grow a label apiece — side by side, Set 3 lands off the edge. */
+.admin-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+.score-edit-head,
+.score-edit-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+  /* Capped so the boxes stay next to the names on a wide screen instead
+     of drifting to the far edge of the table. */
+  max-width: 28rem;
+}
+.score-edit-name {
+  flex: 1 1 9rem;
+  min-width: 9rem;
+  font-weight: 600;
+}
+.score-edit-head span:not(.score-edit-name) {
+  flex: none; width: 3.5rem; text-align: center;
+  font-size: 0.72rem; color: var(--gray-600);
+}
+.score-edit-row label { flex: none; width: 3.5rem; display: block; }
+/* Wide: the row of headings above covers these, so repeating them on
+   every line is noise. Narrow: they are the only labels there are. */
+.score-edit-row label .lbl { display: none; }
+.score-edit-row input {
+  width: 100%;
+  padding: 0.35rem;
+  text-align: center;
+  font-size: 1rem;      /* 16px: anything smaller makes iOS zoom the page */
+}
+
+@media (max-width: 520px) {
+  .score-edit-head { display: none; }
+  .score-edit-row  { flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.9rem; }
+  .score-edit-name { flex: 1 1 100%; min-width: 0; margin-bottom: 0.2rem; }
+  .score-edit-row label .lbl {
+    display: block; margin-bottom: 0.15rem;
+    font-size: 0.68rem; color: var(--gray-600); text-align: center;
+  }
+}
