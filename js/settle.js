@@ -46,6 +46,12 @@ let _marksOk        = false
 
 let _showAll = false           // include already-settled nights in the log
 
+// Which transfers on the tab are opened up to show the bets behind them,
+// as "a|b" keys. Held here rather than in the DOM because every action on
+// this page redraws the whole container, and an open panel should survive
+// somebody else's night being cleared.
+let _openPairs = new Set()
+
 function name(id) {
   return _nameById[id] || 'Unknown'
 }
@@ -191,6 +197,34 @@ function scoreLine(m) {
   }
 }
 
+/**
+ * Two takes of the same man's price on the same court are one bet as far
+ * as who owes what goes, and two identical rows stacked on each other
+ * read as the page printing the same bet twice. Used by the log and by
+ * the breakdown under a transfer, so the two cannot drift apart.
+ */
+function mergePicks(picks) {
+  const merged = []
+  for (const p of [...picks].sort((x, y) => (x.court_no || 0) - (y.court_no || 0))) {
+    const same = merged.find(m =>
+      m.court_id    === p.court_id &&
+      m.taker       === p.taker &&
+      m.poster      === p.poster &&
+      m.poster_side === p.poster_side &&
+      m.winner      === p.winner)
+    if (!same) { merged.push({ ...p }); continue }
+    // Two prices from the same man on the same side add up, whether or
+    // not they were the same price: the pair of figures stays true as a
+    // total even when it is no longer a single quoted price.
+    same.taker_risk_cents  += p.taker_risk_cents  || 0
+    same.poster_risk_cents += p.poster_risk_cents || 0
+    // null on a pick with no result yet, and null + null is 0 rather
+    // than null — which would print as "+$0" the moment one landed.
+    same.amount_cents       = (same.amount_cents ?? 0) + (p.amount_cents ?? 0)
+  }
+  return merged
+}
+
 /** Matched picks on a night that has been and gone with no result. */
 function unresolved() {
   const today = todayISO()
@@ -235,6 +269,88 @@ function openNights() {
   return _nights.filter(isOpen)
 }
 
+/**
+ * The bets behind one pairwise transfer.
+ *
+ * The figure on the tab comes out of SQL (v_settle_week); these rows come
+ * out of a different view (v_pick_results). This does NOT recompute the
+ * transfer — it lists what went into it and then checks the two agree,
+ * because a breakdown that quietly disagrees with the number above it is
+ * worse than no breakdown at all.
+ */
+function renderBreakdown(pair, id) {
+  const { a, b, a_net_cents } = pair
+  // a_net_cents positive means b pays a.
+  const payee = a_net_cents > 0 ? a : b
+  const payer = a_net_cents > 0 ? b : a
+
+  const between = _picks.filter(p =>
+    isOpen(p.played_on) &&
+    ((p.poster === a && p.taker === b) || (p.poster === b && p.taker === a)))
+
+  const settled = mergePicks(between.filter(p => p.winner !== null))
+    .sort((x, y) => (x.played_on < y.played_on ? 1 : x.played_on > y.played_on ? -1
+                     : (x.court_no || 0) - (y.court_no || 0)))
+  const riding  = mergePicks(between.filter(p => p.winner === null))
+
+  if (!settled.length) {
+    return `<div class="settle-breakdown" id="${id}">
+      <p class="settle-breakdown-empty">No settled bets between these two on the open
+        tab. The figure above comes from the league's own totals.</p>
+    </div>`
+  }
+
+  const rows = settled.map(p => {
+    const court     = _courts[p.court_id]
+    const takerSide = p.poster_side === 1 ? 2 : 1
+    const backed    = sideNames(court, takerSide)
+    // Green when the bet went the way of the man being paid, red when it
+    // pushed the other way. Named rather than signed: "+$5" in a list of
+    // two people is a question, not an answer.
+    const won   = p.winner === payee
+    // Who staked what. The taker's figures are the taker's way round.
+    const stake = `${money(p.taker_risk_cents)} to win ${money(p.poster_risk_cents)}`
+
+    return `<li class="settle-breakdown-row">
+      <span class="settle-breakdown-when">${escapeHtml(prettyDate(p.played_on))}
+        <span class="settle-breakdown-court">C${p.court_no ?? '?'}</span></span>
+      <span class="settle-breakdown-what">${escapeHtml(name(p.taker))}${
+        backed ? ` on <strong>${escapeHtml(backed)}</strong>` : ''}, ${stake},
+        v ${escapeHtml(name(p.poster))}</span>
+      <span class="settle-breakdown-amt ${won ? 'settle-up' : 'settle-down'}">${
+        escapeHtml(name(p.winner))} +${money(p.amount_cents)}</span>
+    </li>`
+  }).join('')
+
+  // Signed toward the payee, so it should land on the transfer exactly.
+  const net = settled.reduce((t, p) =>
+    t + (p.winner === payee ? 1 : -1) * Math.abs(p.amount_cents || 0), 0)
+  const agrees = net === Math.abs(a_net_cents)
+
+  const foot = agrees
+    ? `<p class="settle-breakdown-sum">${settled.length} bet${
+        settled.length === 1 ? '' : 's'} &middot;
+        <strong>${money(net)} to ${escapeHtml(name(payee))}</strong></p>`
+    // Deliberately loud. The two views disagreeing is a real bug, and the
+    // one number nobody should be asked to trust is the one on the screen
+    // that has stopped matching its own evidence.
+    : `<p class="settle-breakdown-sum settle-breakdown-off">These rows come to
+        ${money(net)}, not ${money(a_net_cents)}. Trust the total above and tell
+        Grills &mdash; something is out of step.</p>`
+
+  const pending = riding.length
+    ? `<p class="settle-breakdown-riding">${riding.length} more
+        ${riding.length === 1 ? 'bet is' : 'bets are'} still riding between these two,
+        so this figure can still move.</p>`
+    : ''
+
+  return `<div class="settle-breakdown" id="${id}">
+    <ul class="settle-breakdown-list">${rows}</ul>
+    ${foot}
+    ${pending}
+  </div>`
+}
+
 function renderTab() {
   const nights = openNights()
   const rows   = runningPairs()
@@ -260,16 +376,27 @@ function renderTab() {
     const sorted = [...rows].sort((x, y) =>
       Math.abs(y.a_net_cents) - Math.abs(x.a_net_cents))
 
-    body = `<ul class="settle-transfers">${sorted.map(p => {
+    body = `<ul class="settle-transfers">${sorted.map((p, i) => {
       // a_net_cents positive means b pays a.
       const payer = p.a_net_cents > 0 ? p.b_name : p.a_name
       const payee = p.a_net_cents > 0 ? p.a_name : p.b_name
       const mine  = _member && (p.a === _member.id || p.b === _member.id)
-      return `<li class="settle-transfer${mine ? ' settle-transfer-mine' : ''}">
-        <span class="settle-payer">${escapeHtml(payer)}</span>
-        <span class="settle-arrow" aria-hidden="true">&rarr;</span>
-        <span class="settle-payee">${escapeHtml(payee)}</span>
-        <strong class="settle-amount">${money(p.a_net_cents)}</strong>
+      const key   = `${p.a}|${p.b}`
+      const open  = _openPairs.has(key)
+      const panel = `settle-bd-${i}`
+      return `<li class="settle-transfer-item">
+        <button type="button"
+                class="settle-transfer${mine ? ' settle-transfer-mine' : ''}${
+                  open ? ' settle-transfer-open' : ''}"
+                data-pair="${escapeHtml(key)}"
+                aria-expanded="${open}" aria-controls="${panel}">
+          <span class="settle-payer">${escapeHtml(payer)}</span>
+          <span class="settle-arrow" aria-hidden="true">&rarr;</span>
+          <span class="settle-payee">${escapeHtml(payee)}</span>
+          <strong class="settle-amount">${money(p.a_net_cents)}</strong>
+          <span class="settle-caret" aria-hidden="true">&#9662;</span>
+        </button>
+        ${open ? renderBreakdown(p, panel) : ''}
       </li>`
     }).join('')}</ul>`
   }
@@ -363,30 +490,7 @@ function renderLog() {
 
   const body = nights.map(night => {
     const settled = !isOpen(night.played_on)
-    // One line per person, per price-maker, per court. Taking a $5 price
-    // and then taking it again is one $10 bet as far as who owes what
-    // goes, and two identical rows stacked on each other read as the
-    // page printing the same bet twice.
-    const merged = []
-    for (const p of [...night.picks].sort((x, y) => (x.court_no || 0) - (y.court_no || 0))) {
-      const same = merged.find(m =>
-        m.court_id    === p.court_id &&
-        m.taker       === p.taker &&
-        m.poster      === p.poster &&
-        m.poster_side === p.poster_side &&
-        m.winner      === p.winner)
-      if (!same) { merged.push({ ...p }); continue }
-      // Two prices from the same man on the same side add up, whether or
-      // not they were the same price: the pair of figures stays true as
-      // a total even when it is no longer a single quoted price.
-      same.taker_risk_cents  += p.taker_risk_cents  || 0
-      same.poster_risk_cents += p.poster_risk_cents || 0
-      // null on a pick with no result yet, and null + null is 0 rather
-      // than null — which would print as "+$0" the moment one landed.
-      same.amount_cents       = (same.amount_cents ?? 0) + (p.amount_cents ?? 0)
-    }
-
-    const rows = merged
+    const rows = mergePicks(night.picks)
       .map(p => {
         const court      = _courts[p.court_id]
         const takerSide  = p.poster_side === 1 ? 2 : 1
@@ -641,6 +745,7 @@ export async function loadSettle(container, member) {
     const paid    = event.target.closest('[data-paid]')
     const unmark  = event.target.closest('[data-unmark]')
     const showall = event.target.closest('[data-showall]')
+    const pair    = event.target.closest('[data-pair]')
 
     if (kill)   { event.preventDefault(); await onVoid(kill.dataset.void) }
     if (paid)   { event.preventDefault(); await onMarkPaid(paid.dataset.paid) }
@@ -649,6 +754,17 @@ export async function loadSettle(container, member) {
       event.preventDefault()
       _showAll = showall.dataset.showall === '1'
       render()
+    }
+    if (pair) {
+      event.preventDefault()
+      const key = pair.dataset.pair
+      if (_openPairs.has(key)) _openPairs.delete(key)
+      else _openPairs.add(key)
+      render()
+      // The whole container is redrawn, so the button the user just
+      // pressed is a different element now. Put focus back on its
+      // replacement or a keyboard lands at the top of the page.
+      _container.querySelector(`[data-pair="${CSS.escape(key)}"]`)?.focus()
     }
   })
 }

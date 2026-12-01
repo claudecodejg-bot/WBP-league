@@ -4231,18 +4231,88 @@ footer {
 /* The transfers. One line per pair, with the direction spelled out — these
    get read aloud in a group text, so they have to survive being retyped. */
 .settle-transfers { list-style: none; margin: 0 0 1.25rem; padding: 0; }
+.settle-transfer-item { margin-bottom: 0.4rem; }
+/* A real <button>, so the row answers to Enter and Space and announces
+   itself as expandable, rather than a div with a click handler bolted on. */
 .settle-transfer {
   display: flex; align-items: center; gap: 0.5rem;
+  width: 100%;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--gray-200); border-radius: var(--radius);
   background: var(--white);
-  margin-bottom: 0.4rem;
+  font: inherit; color: inherit; text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
 }
+.settle-transfer:hover { border-color: var(--gray-400); }
+.settle-transfer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .settle-transfer-mine { border-color: var(--green-mid); background: var(--green-pale); }
+.settle-transfer-open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .settle-payer { font-weight: 600; }
 .settle-payee { font-weight: 600; }
 .settle-arrow { color: var(--gray-600); }
 .settle-amount { margin-left: auto; font-size: 1.05rem; }
+.settle-caret {
+  color: var(--gray-500); font-size: 0.7rem;
+  transition: transform 0.15s;
+}
+.settle-transfer-open .settle-caret { transform: rotate(180deg); }
+
+/* ── The bets behind one transfer ──────────────────────────────────────
+   Opens under its own row and is bordered to match, so it reads as the
+   inside of that line rather than a new panel that happens to be below. */
+.settle-breakdown {
+  border: 1px solid var(--gray-200); border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--gray-100);
+  padding: 0.5rem 0.8rem 0.65rem;
+}
+.settle-breakdown-list { list-style: none; margin: 0; padding: 0; }
+.settle-breakdown-row {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  gap: 0.1rem 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--gray-200);
+  font-size: 0.85rem; line-height: 1.45;
+}
+.settle-breakdown-row:last-child { border-bottom: 0; }
+.settle-breakdown-when {
+  flex: 0 0 auto;
+  font-size: 0.76rem; font-weight: 700; color: var(--gray-600);
+  white-space: nowrap;
+}
+.settle-breakdown-court { margin-left: 0.15rem; color: var(--gray-500); }
+.settle-breakdown-what { flex: 1 1 11rem; min-width: 0; color: var(--gray-600); }
+.settle-breakdown-what strong { color: var(--gray-800); }
+.settle-breakdown-amt {
+  margin-left: auto;
+  font-weight: 800; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.settle-breakdown-sum {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem; color: var(--gray-600);
+}
+.settle-breakdown-sum strong { color: var(--gray-800); }
+/* Loud on purpose: the tab and the log come out of different SQL views,
+   and them disagreeing is a bug somebody has to be told about. */
+.settle-breakdown-off {
+  padding: 0.4rem 0.55rem;
+  border-radius: var(--radius);
+  background: #fdecea; color: #8a1c13; font-weight: 600;
+}
+.settle-breakdown-riding,
+.settle-breakdown-empty {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem; color: var(--gray-500); font-style: italic;
+}
+
+@media (max-width: 520px) {
+  /* The amount keeps its own line rather than crushing the description
+     into two words a line. */
+  .settle-breakdown-what { flex-basis: 100%; }
+  .settle-breakdown-amt  { margin-left: 0; }
+}
 
 .settle-table { width: 100%; }
 .settle-table .num { text-align: right; }
