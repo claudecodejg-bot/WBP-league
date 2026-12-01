@@ -4222,7 +4222,8 @@ footer {
   display: block; margin-top: 0.1rem;
   font-size: 0.82rem; color: var(--gray-600);
 }
-/* won / lost in the same green and red as the figure above it. */
+/* "won" takes the colour of the text around it: the figure above it is
+   already green, and every settled line is a gain for the man it names. */
 .settle-log-what b { font-weight: 800; }
 .settle-log-pending { color: var(--gray-500); font-style: italic; font-weight: 400; }
 
@@ -4289,9 +4290,11 @@ footer {
 .settle-breakdown-what { flex: 1 1 11rem; min-width: 0; color: var(--gray-600); }
 .settle-breakdown-what strong { color: var(--gray-800); }
 .settle-breakdown-bet { display: block; }
-/* won / lost carries the same green and red as the figure on the right,
-   so the two halves of the line agree at a glance instead of having to
-   be read against each other. */
+/* "won" is left the colour of the text around it. Every line says won,
+   because every line is written about the man who collected; the green
+   or red belongs to the figure on the right, which is the half that
+   changes -- it says whether this bet pushed toward the man being paid
+   or against him. */
 .settle-breakdown-bet b { font-weight: 800; }
 /* The court's own score on its own quieter line: it is what you check
    the bet against, not the bet. */

@@ -303,24 +303,28 @@ function renderBreakdown(pair, id) {
   const rows = settled.map(p => {
     const court     = _courts[p.court_id]
     // A taker always backs the opposite side to the poster, so the side
-    // the bet was ON and the side it was AGAINST both come off poster_side.
+    // each man was on comes off poster_side alone.
     const takerSide = p.poster_side === 1 ? 2 : 1
-    const backed    = sideNames(court, takerSide)
-    const against   = sideNames(court, p.poster_side)
 
-    // The sentence is written about the man who took the price, so the
-    // verb is his: he won or he lost. Reading "Baum +$5" off a line that
-    // begins with Grills was leaving people to work out which way round
-    // it went from the colour.
-    const tookIt    = name(p.taker)
-    const takerWon  = p.winner === p.taker
+    // Written about the man who collected, the same as the log: the
+    // subject is the winner and the team named is HIS team. Reading
+    // "Baum +$5" off a line that began with Grills was leaving people to
+    // work out which way round it went.
+    const subject   = p.winner
+    const subjSide  = subject === p.taker ? takerSide : p.poster_side
+    const backed    = sideNames(court, subjSide)
+    const against   = sideNames(court, subjSide === 1 ? 2 : 1)
+
+    // His own money the right way round. The view stores both figures
+    // the taker's way, so a poster's line reads them swapped.
+    const risk      = subject === p.taker ? p.taker_risk_cents  : p.poster_risk_cents
+    const toWin     = subject === p.taker ? p.poster_risk_cents : p.taker_risk_cents
 
     // Green when the bet went the way of the man being paid, red when it
     // pushed the other way. Named rather than signed: "+$5" in a list of
     // two people is a question, not an answer.
     const won   = p.winner === payee
-    // Who staked what. The taker's figures are the taker's way round.
-    const stake = `${money(p.taker_risk_cents)} to win ${money(p.poster_risk_cents)}`
+    const stake = `${money(risk)} to win ${money(toWin)}`
 
     // The court's own score, winners first. When it is there it names the
     // opponent too, so the bet line does not print the same pair twice;
@@ -338,9 +342,8 @@ function renderBreakdown(pair, id) {
       <span class="settle-breakdown-when">${escapeHtml(prettyDate(p.played_on))}
         <span class="settle-breakdown-court">C${p.court_no ?? '?'}</span></span>
       <span class="settle-breakdown-what">
-        <span class="settle-breakdown-bet">${escapeHtml(tookIt)}
-          <b class="${takerWon ? 'settle-up' : 'settle-down'}">${
-            takerWon ? 'won' : 'lost'}</b>${
+        <span class="settle-breakdown-bet">${escapeHtml(name(subject))}
+          <b>won</b>${
           backed ? ` on <strong>${escapeHtml(backed)}</strong>` : ''}${
           (!sc && against) ? ` v <strong>${escapeHtml(against)}</strong>` : ''},
           ${stake}</span>
@@ -523,11 +526,25 @@ function renderLog() {
       .map(p => {
         const court      = _courts[p.court_id]
         // A taker always backs the opposite side to the poster, so the
-        // side he was on and the side he was up against both come off
-        // poster_side.
+        // side each man was on comes off poster_side alone.
         const takerSide  = p.poster_side === 1 ? 2 : 1
-        const backed     = sideNames(court, takerSide)
-        const against    = sideNames(court, p.poster_side)
+
+        // Every settled line is written about the man who collected, so
+        // the subject is the winner and the side named is HIS side --
+        // "Baum won on Baum & Ridder", never "Grills lost on" the team
+        // he happened to be against. A bet still riding has no winner to
+        // write about yet, so that one stays on the man who took it.
+        const settledRow = p.winner !== null
+        const subject    = settledRow ? p.winner : p.taker
+        const subjSide   = subject === p.taker ? takerSide : p.poster_side
+        const backed     = sideNames(court, subjSide)
+        const against    = sideNames(court, subjSide === 1 ? 2 : 1)
+
+        // His own money the right way round: what he put up, and what it
+        // brought him. The view stores both figures the taker's way, so
+        // a poster's line reads them swapped.
+        const risk  = subject === p.taker ? p.taker_risk_cents  : p.poster_risk_cents
+        const toWin = subject === p.taker ? p.poster_risk_cents : p.taker_risk_cents
 
         // The team somebody backed, linked to the match itself on the
         // results page. By night plus one of the players, not a match
@@ -548,14 +565,16 @@ function renderLog() {
         // Who collects comes first and who pays comes second, because
         // that is the order the question gets asked in: not "what did
         // McGurren back" but "who is up, and off whom".
-        const settledRow = p.winner !== null
         const loser = settledRow
           ? (p.winner === p.taker ? p.poster : p.taker)
           : null
 
+        // Green on every settled line, because every one of them is now
+        // written about the man it was a gain for. The old red marked a
+        // poster's win rather than a loss, which said nothing to anybody
+        // reading it.
         const out = settledRow
-          ? `<span class="settle-log-out ${
-              p.winner === p.taker ? 'settle-up' : 'settle-down'}">
+          ? `<span class="settle-log-out settle-up">
                ${escapeHtml(name(p.winner))} +${money(p.amount_cents)}</span>`
           // A pick on a Monday still to come is riding, not stuck. Only
           // one on a night that has been and gone is waiting on anything,
@@ -580,11 +599,9 @@ function renderLog() {
         // on, and what it cost him. One bet reading two ways depending on
         // which half of the page it was seen in is what this fixes.
         const bet = settledRow
-          ? `${escapeHtml(name(p.taker))}
-             <b class="${p.winner === p.taker ? 'settle-up' : 'settle-down'}">${
-               p.winner === p.taker ? 'won' : 'lost'}</b>${backedHtml}${
+          ? `${escapeHtml(name(subject))} <b>won</b>${backedHtml}${
              (!sc && against) ? ` v <strong>${escapeHtml(against)}</strong>` : ''},
-             ${money(p.taker_risk_cents)} to win ${money(p.poster_risk_cents)}`
+             ${money(risk)} to win ${money(toWin)}`
           // Nothing has happened yet, so he gets no verb — and the other
           // end of it still needs naming here, because the "from X" above
           // only appears once there is a loser.
