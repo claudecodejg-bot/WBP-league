@@ -302,8 +302,19 @@ function renderBreakdown(pair, id) {
 
   const rows = settled.map(p => {
     const court     = _courts[p.court_id]
+    // A taker always backs the opposite side to the poster, so the side
+    // the bet was ON and the side it was AGAINST both come off poster_side.
     const takerSide = p.poster_side === 1 ? 2 : 1
     const backed    = sideNames(court, takerSide)
+    const against   = sideNames(court, p.poster_side)
+
+    // The sentence is written about the man who took the price, so the
+    // verb is his: he won or he lost. Reading "Baum +$5" off a line that
+    // begins with Grills was leaving people to work out which way round
+    // it went from the colour.
+    const tookIt    = name(p.taker)
+    const takerWon  = p.winner === p.taker
+
     // Green when the bet went the way of the man being paid, red when it
     // pushed the other way. Named rather than signed: "+$5" in a list of
     // two people is a question, not an answer.
@@ -311,12 +322,30 @@ function renderBreakdown(pair, id) {
     // Who staked what. The taker's figures are the taker's way round.
     const stake = `${money(p.taker_risk_cents)} to win ${money(p.poster_risk_cents)}`
 
+    // The court's own score, winners first. When it is there it names the
+    // opponent too, so the bet line does not print the same pair twice;
+    // when the match has not been tied to a result the bet line has to
+    // say who the opponent was itself.
+    const sc = _scores[p.court_id]
+    const scoreHtml = sc
+      ? `<span class="settle-breakdown-score">${
+          escapeHtml(sc.winners.map(name).join(' & '))} beat ${
+          escapeHtml(sc.losers.map(name).join(' & '))}
+          <span class="settle-breakdown-sets">${escapeHtml(sc.sets)}</span></span>`
+      : ''
+
     return `<li class="settle-breakdown-row">
       <span class="settle-breakdown-when">${escapeHtml(prettyDate(p.played_on))}
         <span class="settle-breakdown-court">C${p.court_no ?? '?'}</span></span>
-      <span class="settle-breakdown-what">${escapeHtml(name(p.taker))}${
-        backed ? ` on <strong>${escapeHtml(backed)}</strong>` : ''}, ${stake},
-        v ${escapeHtml(name(p.poster))}</span>
+      <span class="settle-breakdown-what">
+        <span class="settle-breakdown-bet">${escapeHtml(tookIt)}
+          <b class="${takerWon ? 'settle-up' : 'settle-down'}">${
+            takerWon ? 'won' : 'lost'}</b>${
+          backed ? ` on <strong>${escapeHtml(backed)}</strong>` : ''}${
+          (!sc && against) ? ` v <strong>${escapeHtml(against)}</strong>` : ''},
+          ${stake}</span>
+        ${scoreHtml}
+      </span>
       <span class="settle-breakdown-amt ${won ? 'settle-up' : 'settle-down'}">${
         escapeHtml(name(p.winner))} +${money(p.amount_cents)}</span>
     </li>`
