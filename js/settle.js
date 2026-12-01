@@ -522,8 +522,12 @@ function renderLog() {
     const rows = mergePicks(night.picks)
       .map(p => {
         const court      = _courts[p.court_id]
+        // A taker always backs the opposite side to the poster, so the
+        // side he was on and the side he was up against both come off
+        // poster_side.
         const takerSide  = p.poster_side === 1 ? 2 : 1
         const backed     = sideNames(court, takerSide)
+        const against    = sideNames(court, p.poster_side)
 
         // The team somebody backed, linked to the match itself on the
         // results page. By night plus one of the players, not a match
@@ -560,7 +564,9 @@ function renderLog() {
               p.played_on >= todayISO() ? 'riding' : 'no result yet'}</span>`
 
         // The court's actual score, so a bet can be checked without
-        // opening the results page and coming back.
+        // opening the results page and coming back. When it is there it
+        // names the opponent as well, so the bet line above does not
+        // print the same pair of men twice.
         const sc = _scores[p.court_id]
         const scoreHtml = !sc ? '' : `
           <span class="settle-log-score">
@@ -568,6 +574,23 @@ function renderLog() {
             ${escapeHtml(sc.losers.map(name).join(' & '))}
             <span class="settle-log-sets">${escapeHtml(sc.sets)}</span>
           </span>`
+
+        // The bet in the same words as the panel under a transfer on the
+        // tab: the man who took the price, his own verb, the team he was
+        // on, and what it cost him. One bet reading two ways depending on
+        // which half of the page it was seen in is what this fixes.
+        const bet = settledRow
+          ? `${escapeHtml(name(p.taker))}
+             <b class="${p.winner === p.taker ? 'settle-up' : 'settle-down'}">${
+               p.winner === p.taker ? 'won' : 'lost'}</b>${backedHtml}${
+             (!sc && against) ? ` v <strong>${escapeHtml(against)}</strong>` : ''},
+             ${money(p.taker_risk_cents)} to win ${money(p.poster_risk_cents)}`
+          // Nothing has happened yet, so he gets no verb — and the other
+          // end of it still needs naming here, because the "from X" above
+          // only appears once there is a loser.
+          : `${escapeHtml(name(p.taker))}${backedHtml},
+             ${money(p.taker_risk_cents)} to win ${money(p.poster_risk_cents)},
+             v ${escapeHtml(name(p.poster))}`
 
         const mine = _member && (p.taker === _member.id || p.poster === _member.id)
         return `<li class="settle-log-row${mine ? ' settle-log-mine' : ''}">
@@ -578,12 +601,8 @@ function renderLog() {
               ${loser ? `<span class="settle-log-from">from
                   <strong>${escapeHtml(name(loser))}</strong></span>` : ''}
             </span>
+            <span class="settle-log-what">${bet}</span>
             ${scoreHtml}
-            <span class="settle-log-what">
-              ${escapeHtml(name(p.taker))}${backedHtml},
-              ${money(p.taker_risk_cents)} to win ${money(p.poster_risk_cents)},
-              v ${escapeHtml(name(p.poster))}
-            </span>
           </span>
         </li>`
       }).join('')

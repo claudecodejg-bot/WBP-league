@@ -4205,7 +4205,7 @@ footer {
    is how somebody talks themselves into having won. */
 .settle-log-score {
   display: block; margin-top: 0.1rem;
-  font-size: 0.82rem; color: var(--gray-600);
+  font-size: 0.8rem; color: var(--gray-500);
 }
 .settle-log-sets {
   margin-left: 0.3rem;
@@ -4214,12 +4214,16 @@ footer {
   font-variant-numeric: tabular-nums;
 }
 
-/* The bet itself drops to the quiet third line: it is the detail you
-   check after the answer, not the answer. */
+/* The bet sits under the figure and above the score, in that order:
+   who was on what, then the court it turned on. Quieter than the money
+   but louder than the score, because the score is what you check the
+   bet against rather than the bet. */
 .settle-log-what {
   display: block; margin-top: 0.1rem;
-  font-size: 0.82rem; color: var(--gray-500);
+  font-size: 0.82rem; color: var(--gray-600);
 }
+/* won / lost in the same green and red as the figure above it. */
+.settle-log-what b { font-weight: 800; }
 .settle-log-pending { color: var(--gray-500); font-style: italic; font-weight: 400; }
 
 @media (max-width: 520px) {
