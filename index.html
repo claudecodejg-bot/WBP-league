@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=40faaf80">
+  <link rel="stylesheet" href="css/style.css?v=58455518">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -160,9 +160,9 @@
 <script type="module">
   import { initNav } from './js/auth.js?v=81b26575'
   import { supabase, escapeHtml as esc } from './js/supabase-client.js?v=2d21059e'
-  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, BREAKING_NEWS, HOLIDAY_BANNER } from './js/config.js?v=d3f0d818'
-  import { computeCurrentSeasonStats, isWinner, fmt, winnerFirst } from './js/scoring.js?v=fedd6eea'
-  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=9ceb50ab'
+  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, BREAKING_NEWS, HOLIDAY_BANNER } from './js/config.js?v=f920aa0a'
+  import { computeCurrentSeasonStats, isWinner, fmt, winnerFirst } from './js/scoring.js?v=7c26c008'
+  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=fa8090f4'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   initNav('home')
 
@@ -262,12 +262,39 @@
     const b = HOLIDAY_BANNER
     if (b.until && localDate() > b.until) return
 
+    // Numbers, not strings, in the one place a value from config reaches
+    // a style attribute. Everything else on this page is escaped text.
+    const h   = b.hotspot
+    const pct = v => `${Math.min(100, Math.max(0, Number(v) || 0))}%`
+
     el.innerHTML = `
-      <section class="holiday">
-        <img class="holiday-img" src="${esc(b.src)}" alt="${esc(b.alt || '')}"
-             width="1200" height="673" decoding="async">
+      <section class="holiday${b.portrait ? ' holiday-portrait' : ''}">
+        <div class="holiday-frame">
+          <img class="holiday-img" src="${esc(b.src)}" alt="${esc(b.alt || '')}"
+               width="${Number(b.width) || 1200}" height="${Number(b.height) || 673}"
+               decoding="async">
+          ${h ? `
+            <button type="button" class="holiday-spot" id="holiday-spot"
+                    style="left:${pct(h.x)}; top:${pct(h.y)}"
+                    aria-expanded="false" aria-controls="holiday-pop">
+              <span class="sr-only">${esc(h.label || 'A surprise')}</span>
+            </button>
+            <span class="holiday-pop" id="holiday-pop" role="status"
+                  style="left:${pct(h.x)}; top:${pct(h.y)}"
+                  >${esc(h.says || '')}</span>` : ''}
+        </div>
         ${b.caption ? `<p class="holiday-caption">${esc(b.caption)}</p>` : ''}
       </section>`
+
+    // Tap to open, tap again to put it away. The class does the work so
+    // the pop-out can be animated; aria-expanded says the same thing to
+    // anyone who cannot see it happen.
+    const spot = document.getElementById('holiday-spot')
+    spot?.addEventListener('click', () => {
+      const open = spot.getAttribute('aria-expanded') !== 'true'
+      spot.setAttribute('aria-expanded', String(open))
+      el.querySelector('.holiday-frame')?.classList.toggle('is-popped', open)
+    })
   }
 
   /**

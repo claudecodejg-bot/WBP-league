@@ -3,9 +3,9 @@
 // =============================================
 
 import { supabase }                from './supabase-client.js?v=2d21059e'
-import { SEASON_START, CURRENT_SEASON, MIN_SEED_MATCHES } from './config.js?v=d3f0d818'
-import { upcomingWeeks } from './season-weeks.js?v=e3e3e1c1'
-import { computeCurrentSeasonStats, isWinner } from './scoring.js?v=fedd6eea'
+import { SEASON_START, CURRENT_SEASON, MIN_SEED_MATCHES } from './config.js?v=f920aa0a'
+import { upcomingWeeks } from './season-weeks.js?v=a66c3951'
+import { computeCurrentSeasonStats, isWinner } from './scoring.js?v=7c26c008'
 
 const ITERATIONS     = 2000          // random sampling iterations
 const BALANCE_WEIGHT = 3             // penalty per 1-pt team score differential

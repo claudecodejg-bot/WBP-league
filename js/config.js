@@ -85,14 +85,28 @@ export const BREAKING_NEWS = null
 // remember it is a banner still up at Christmas. After that date the
 // panel stops rendering and this whole object, the image in banners/ and
 // the .holiday rules in css/style.css can be deleted at leisure.
-// Taken down 28 Nov 2026, a day before `until` would have expired it.
-// The Thanksgiving picture is still in banners/ and the .holiday rules
-// are still in css/style.css, so the next one is this object again:
+// `portrait` is for a photograph taller than it is wide: it is held to a
+// column down the middle of the page instead of running full width, so a
+// phone picture does not push the whole home page off the screen.
+//
+// `hotspot` is optional and puts one tappable spot on the picture. x and
+// y are percentages of the image rather than pixels, so the spot stays
+// where it was put at every screen size. `says` is what pops out of it.
+//
+// To take this down: set the whole thing back to null. The picture in
+// banners/ and the .holiday rules in css/style.css can then be deleted
+// at leisure.
+// Taken down 1 Dec 2026 at the owner's request, and the picture deleted
+// from banners/. The .holiday rules in css/style.css and the renderer in
+// index.html stay put, so the next one is this object again:
 //
 //   export const HOLIDAY_BANNER = {
-//     src: 'banners/christmas-2026.jpg',
+//     src: 'banners/whatever.jpg',
 //     alt: 'describe the picture, not the greeting',
 //     caption: 'Merry Christmas from the WBP League',
-//     until: '2026-12-26'
+//     until: '2026-12-26',
+//     portrait: true,          // taller than it is wide
+//     width: 693, height: 1500,
+//     hotspot: { x: 50, y: 62, label: 'Tap the jersey', says: 'something' }
 //   }
 export const HOLIDAY_BANNER = null

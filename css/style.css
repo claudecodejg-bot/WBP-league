@@ -4476,6 +4476,114 @@ footer {
   .holiday-caption { font-size: 0.84rem; padding: 0.5rem 0.7rem 0.55rem; }
 }
 
+/* A photograph taller than it is wide, held to a column down the middle.
+   Full width would put one phone picture between the season panel and
+   everything else on the page. */
+.holiday-portrait {
+  /* Tied to the height of the window as well as its width: this picture
+     is more than twice as tall as it is wide, so a width that looks
+     modest still runs off the bottom of a short screen. 31vh of width is
+     about 67vh of picture at this one's shape. */
+  max-width: min(22rem, 31vh);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* The frame the hotspot is positioned against. Its height comes from the
+   image inside it, so a percentage lands on the same part of the picture
+   whatever size it is being shown at. */
+.holiday-frame { position: relative; line-height: 0; }
+
+/* The tappable spot. Centred on its own x/y, so those read as "this
+   point on the picture" rather than "this corner of a box". */
+.holiday-spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 3.2rem; height: 3.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A solid dot, so the spot is findable without a label printed over the
+   picture. It is white with a dark edge rather than a tinted ring: this
+   photograph is a Christmas tree, and a faint ring over fir needles and
+   blue lights disappears completely. */
+.holiday-spot::before {
+  content: '';
+  position: absolute; left: 50%; top: 50%;
+  width: 0.85rem; height: 0.85rem;
+  margin: -0.425rem 0 0 -0.425rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgba(0,0,0,0.38), 0 2px 8px rgba(0,0,0,0.45);
+  transition: transform 0.15s ease;
+}
+.holiday-spot:hover::before { transform: scale(1.18); }
+
+/* A ring going out from the dot every couple of seconds. */
+.holiday-spot::after {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(255,255,255,0.9);
+  animation: holiday-ping 2.1s ease-out infinite;
+}
+/* Once it has been found it has nothing left to say. */
+.holiday-frame.is-popped .holiday-spot::after { animation: none; opacity: 0; }
+
+.holiday-spot:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+
+@keyframes holiday-ping {
+  0%        { transform: scale(0.3); opacity: 0.85; }
+  70%, 100% { transform: scale(1);   opacity: 0; }
+}
+
+/* The pop-out. Sits above the spot, pinned to the same point, and is
+   pulled out of the layout entirely until it is opened so it cannot be
+   tabbed to or read out while it is invisible. */
+.holiday-pop {
+  position: absolute;
+  transform: translate(-50%, -2.4rem) scale(0.8);
+  margin-top: -1.6rem;
+  padding: 0.4rem 0.8rem 0.45rem;
+  border-radius: 999px;
+  background: #b3121b;
+  color: #fff;
+  font-size: 1rem; font-weight: 800; line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+/* The little tail, pointing back down at the spot it came out of. */
+.holiday-pop::after {
+  content: '';
+  position: absolute;
+  left: 50%; top: 100%;
+  width: 0; height: 0;
+  transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-top-color: #b3121b;
+}
+.holiday-frame.is-popped .holiday-pop {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, -3.2rem) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The dot alone, holding still. */
+  .holiday-spot::after { animation: none; opacity: 0; }
+  .holiday-pop,
+  .holiday-frame.is-popped .holiday-pop { transition: none; transform: translate(-50%, -3.2rem); }
+}
+
 /* ── Admin: recent matches table and the score editor ──────────────────
    The table is five columns and does not fit a phone, so it scrolls
    inside its card rather than pushing the whole page sideways.
