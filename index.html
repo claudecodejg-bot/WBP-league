@@ -96,6 +96,11 @@
     </div>
   </section>
 
+  <!-- Filled by renderLatestResult below the season panel, not under the
+       scores where it used to sit: the ask was for it near the top, and
+       the recap is what somebody reads first. -->
+  <div id="avail-nudge"></div>
+
   <!-- Seasonal. Driven by HOLIDAY_BANNER in js/config.js; set that to
        null and this fills with nothing. -->
   <div id="holiday-container"></div>
@@ -109,7 +114,6 @@
 
   <!-- Most recent night's scores (filled by JS once the season has results) -->
   <div id="latest-result-container"></div>
-  <div id="avail-nudge"></div>
 
   <div id="vinnys-container"></div>
 
@@ -683,8 +687,9 @@
 
     document.getElementById('latest-result-container').innerHTML = html + '</div>'
 
-    // The nudge sits here rather than under the hero: right after the
-    // scores is when someone is thinking about next Monday.
+    // Written here, but it lands in #avail-nudge up under the season
+    // panel: it is still the scores that decide whether there is anything
+    // to nudge about, and nothing above knows that yet.
     document.getElementById('avail-nudge').innerHTML = `
       <div class="avail-nudge">
         <strong>Playing this week?</strong>
