@@ -32,7 +32,7 @@
     "week_label": "Monday, November 16, 2026"
   },
   {
-    "closes_at": "2026-12-01T00:00:00+00:00",
+    "closes_at": "2026-12-01T05:00:00+00:00",
     "court_no": 1,
     "created_at": "2026-11-28T02:13:18.617498+00:00",
     "id": "4bd46a00-0494-4e0b-9050-ec68cd035419",
@@ -80,7 +80,7 @@
     "week_label": "Monday, November 23, 2026"
   },
   {
-    "closes_at": "2026-12-01T00:00:00+00:00",
+    "closes_at": "2026-12-01T05:00:00+00:00",
     "court_no": 2,
     "created_at": "2026-11-28T02:13:18.617498+00:00",
     "id": "8d0d81eb-d4f6-4f8b-b33f-c48f4f25aea4",
