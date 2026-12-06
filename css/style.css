@@ -3635,6 +3635,49 @@ footer {
   display: block; margin-top: 0.15rem;
   font-size: 0.75rem; color: rgba(255,255,255,0.62);
 }
+/* ── The depth behind a price ────────────────────────────────────── */
+/* Drawn only where two or more men made the same market. With one maker
+   his name sits on the court line, where it always did; a queue of one
+   is not a queue. The order is the order they posted, which is the order
+   a take goes through them, so it is never sorted by size. */
+.live-bet-depth {
+  display: block;
+  margin-top: 0.45rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid rgba(255,255,255,0.14);
+}
+.live-bet-depth-head {
+  display: block; margin-bottom: 0.2rem;
+  font-size: 0.65rem; font-weight: 800;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: rgba(255,255,255,0.45);
+}
+.live-bet-depth-row {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.12rem 0;
+  font-size: 0.78rem;
+}
+/* The name takes the slack so the amounts line up in a column, which is
+   what makes the stack readable as a stack. */
+.live-bet-depth-who {
+  flex: 1; display: flex; flex-direction: column;
+  color: rgba(255,255,255,0.75); font-weight: 600;
+}
+/* Your own end, under your own name. Quieter than the name above it, so
+   the column of amounts on the right still reads straight down. */
+.live-bet-depth-yours {
+  font-size: 0.68rem; font-weight: 600;
+  color: rgba(255,216,107,0.72);
+}
+.live-bet-depth-amt { color: #ffd9a8; font-weight: 700; }
+.live-bet-depth-mine .live-bet-depth-who,
+.live-bet-depth-mine .live-bet-depth-amt { color: #ffd86b; }
+/* Small enough to sit inside a row rather than become one. */
+.live-bet-depth-row .btn {
+  padding: 0.12rem 0.45rem;
+  font-size: 0.68rem;
+}
+
 /* ── A counter thread hanging off an offer ──────────────────────── */
 .live-thread {
   margin-top: 0.55rem;

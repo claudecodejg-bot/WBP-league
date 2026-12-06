@@ -44,6 +44,7 @@ let _nameById = {}
 let _awards   = { picks: [], nets: [] }   // the three season titles
 let _counters = []             // pending answers to open offers
 let _counterOpen = null        // offer id whose counter form is showing
+let _levels   = {}             // key -> one price level on the open board
 
 /** YYYY-MM-DD for today, local time — not UTC, which is a day ahead at night. */
 function todayISO() {
@@ -451,92 +452,199 @@ function renderThread(offer, court, mine, mineCounter, pending) {
 }
 
 /**
- * Open prices. Uncapped on purpose: this is now the ONLY place a bet can
- * be taken, so a cap would hide money that is genuinely going.
+ * Open prices.
+ *
+ * ONE LINE PER MARKET, NOT ONE PER OFFER.
+ *
+ * Two men can put the same side up at the same price, and until now the
+ * board printed that as two bets. It is not two bets — it is one bet with
+ * twenty-five dollars behind it instead of fifteen, and whoever takes it
+ * does not care whose dollars arrive first. So offers that agree on the
+ * court, the side and the PRICE are drawn as a single line carrying the
+ * whole of it, with the makers listed underneath in the order they put it
+ * up. That list is the depth: how much is really there, and who is good
+ * for it.
+ *
+ * Price, not amount, is what makes two offers the same. $15 to win $15
+ * and $10 to win $10 are both even money, so they stack; $10 to win $20
+ * is a different market and keeps its own line. The key is the price in
+ * lowest terms, which is why a 2-1 posted as $5/$10 and a 2-1 posted as
+ * $20/$40 land together.
+ *
+ * Taking one hits the makers in turn, first man up first — see onTake.
+ *
+ * Uncapped on purpose: this is the ONLY place a bet can be taken, so a
+ * cap would hide money that is genuinely going.
  */
 function renderOpenBoard() {
   const live = _offers
     .filter(o => o.status === 'open' && o.win_open_cents > 0)
     .map(o => ({ offer: o, court: _courts.find(c => c.id === o.court_id) }))
     .filter(x => x.court && !isClosed(x.court))
-    // Biggest first: the one worth reading first.
-    .sort((x, y) => y.offer.win_open_cents - x.offer.win_open_cents)
+
+  // _offers comes back oldest first and nothing above reorders it, so the
+  // offers inside a level are already in the order they were posted —
+  // which is the order they get hit in. Keep it that way.
+  _levels = {}
+  const keys = []
+  for (const { offer, court } of live) {
+    const g   = gcd(offer.risk_cents, offer.win_cents)
+    const key = `${offer.court_id}-${offer.side}-${offer.risk_cents / g}x${offer.win_cents / g}`
+    if (!_levels[key]) {
+      _levels[key] = { key, court, side: offer.side, offers: [] }
+      keys.push(key)
+    }
+    _levels[key].offers.push(offer)
+  }
+
+  const levels = keys.map(k => _levels[k])
+  for (const lv of levels) {
+    // Every figure on this card is the TAKER's: his risk is the open half
+    // of what the makers stand to win, and the other way about. Summed
+    // across the level, so the headline is what is actually available.
+    lv.risk = lv.offers.reduce((n, o) => n + o.win_open_cents,  0)
+    lv.win  = lv.offers.reduce((n, o) => n + o.risk_open_cents, 0)
+
+    // Your own money is in the line but is not yours to take.
+    lv.mine     = _member ? lv.offers.filter(o => o.offered_by === _member.id) : []
+    lv.takeable = _member ? lv.offers.filter(o => o.offered_by !== _member.id) : lv.offers.slice()
+    lv.takeRisk = lv.takeable.reduce((n, o) => n + o.win_open_cents,  0)
+    lv.takeWin  = lv.takeable.reduce((n, o) => n + o.risk_open_cents, 0)
+  }
+
+  // Biggest market first: the one worth reading first.
+  levels.sort((a, b) => b.risk - a.risk)
 
   // A box of chasing lights around the words "nothing available" is
   // worse than no box.
-  if (!live.length) return ''
+  if (!levels.length) return ''
 
-  const rows = live.map(({ offer, court }) => {
-    // Name the side a TAKER ends up on, with the taker's two numbers.
-    const takingSide = offer.side === 1 ? 2 : 1
-    const risk   = offer.win_open_cents
-    const win    = offer.risk_open_cents
-    const mine   = _member && offer.offered_by === _member.id
-    const myTeam = mySide(court)
+  const rows = levels.map(lv => {
+    const court      = lv.court
+    const takingSide = lv.side === 1 ? 2 : 1
+    const myTeam     = mySide(court)
     // Playing this court? You can only ever be on your own team.
-    const blocked = myTeam !== null && myTeam !== takingSide
-    const dflt    = (risk / 100).toFixed(2).replace(/\.00$/, '')
+    const blocked    = myTeam !== null && myTeam !== takingSide
+    // Nobody else in it. Then it is not a market, it is your bet, and it
+    // reads the way it always did: your side, your stake, your odds.
+    const allMine    = lv.mine.length === lv.offers.length
+
+    // One row per TURN IN THE QUEUE, not per offer and not per man. A
+    // man who posted the same price twice running is one row with one
+    // number: printing him twice is the very thing this board stopped
+    // doing. But a man who posted, was followed by somebody else, and
+    // then posted again is genuinely in the queue twice, and rolling
+    // those together would move his second helping up in front of the
+    // man who beat him to it — the card would then promise an order the
+    // money does not actually go in.
+    const depth = []
+    for (const o of lv.offers) {
+      const last = depth[depth.length - 1]
+      if (last && last.id === o.offered_by) {
+        last.risk += o.win_open_cents
+        last.win  += o.risk_open_cents
+      } else {
+        depth.push({ id: o.offered_by, risk: o.win_open_cents, win: o.risk_open_cents })
+      }
+    }
+    // Your money can be in two places in the queue, but there is only one
+    // thing to do about it, so only the first of your rows carries the
+    // button — it pulls back all of it.
+    const firstMine = _member ? depth.findIndex(d => d.id === _member.id) : -1
+    const makers    = new Set(lv.offers.map(o => o.offered_by)).size
 
     // Answers still waiting on somebody. The poster sees all of them;
     // everyone else sees only their own, because a counter is a private
     // negotiation between two people even on a public board.
-    const pending     = _counters.filter(c => c.offer_id === offer.id)
-    const mineCounter = _member && pending.find(c => c.countered_by === _member.id)
+    // A counter is with a MAN, not with a market, so it goes to whoever
+    // is at the front of the queue — the one your money would reach.
+    const front       = lv.takeable[0]
+    const mineCounter = _member && front &&
+      _counters.find(c => c.offer_id === front.id && c.countered_by === _member.id)
+
+    const dflt = (lv.takeRisk / 100).toFixed(2).replace(/\.00$/, '')
 
     let action = ''
-    if (mine) {
+    if (allMine) {
       action = `<span class="live-bet-act">
         <span class="live-bet-note">yours</span>
-        <button class="btn btn-sm btn-secondary" data-cancel="${offer.id}">Pull back</button>
+        <button class="btn btn-sm btn-secondary" data-cancel-level="${lv.key}">Pull back</button>
       </span>`
     } else if (blocked) {
       action = `<span class="live-bet-note">You're on the other side</span>`
-    } else if (_member) {
+    } else if (_member && lv.takeRisk > 0) {
       action = `<span class="live-bet-act">
-        <label class="sr-only" for="take-amt-${offer.id}">Amount to risk</label>
+        <label class="sr-only" for="take-amt-${lv.key}">Amount to risk</label>
         <span class="live-bet-dollar">$</span>
         <span class="pick-stepper">
-          <button type="button" class="pick-step" data-step="down" data-target="take-amt-${offer.id}"
+          <button type="button" class="pick-step" data-step="down" data-target="take-amt-${lv.key}"
                   aria-label="Risk less" tabindex="-1">&minus;</button>
-          <input type="number" id="take-amt-${offer.id}" class="pick-amt"
+          <input type="number" id="take-amt-${lv.key}" class="pick-amt"
                  min="0" step="5" max="${dflt}" value="${dflt}" inputmode="decimal">
-          <button type="button" class="pick-step" data-step="up" data-target="take-amt-${offer.id}"
+          <button type="button" class="pick-step" data-step="up" data-target="take-amt-${lv.key}"
                   aria-label="Risk more" tabindex="-1">+</button>
         </span>
-        <button class="btn btn-sm btn-primary" data-take="${offer.id}">Take it</button>
-        ${mineCounter ? '' :
-          `<button class="btn btn-sm btn-ghost" data-counter="${offer.id}">Counter</button>`}
+        <button class="btn btn-sm btn-primary" data-take="${lv.key}">Take it</button>
+        ${mineCounter || !front ? '' :
+          `<button class="btn btn-sm btn-ghost" data-counter="${front.id}">Counter</button>`}
       </span>`
     }
 
     // Naming one team was ambiguous: "Luecke & Jonson" next to a price
     // reads as easily as the side being bet ON as the side being bet
     // AGAINST. Both ends, labelled, leaves nothing to infer.
-    //
-    // Which end that is depends on who is reading. Everything on this
-    // card is written from the TAKER's point of view, because that is
-    // who it is for -- but the poster sees his own card too, and telling
-    // him he is on the side he bet against is worse than the ambiguity
-    // this label was meant to clear up. So his card flips: his side, his
-    // stake, his odds.
-    const yours   = sideNames(court, mine ? offer.side : takingSide)
-    const theirs  = sideNames(court, mine ? takingSide : offer.side)
-    const showRisk = mine ? offer.risk_open_cents : risk
-    const showWin  = mine ? offer.win_open_cents  : win
+    const yours    = sideNames(court, allMine ? lv.side : takingSide)
+    const theirs   = sideNames(court, allMine ? takingSide : lv.side)
+    const showRisk = allMine ? lv.win  : lv.risk
+    const showWin  = allMine ? lv.risk : lv.win
+
+    // With one maker his name rides on the court line, where it has always
+    // been. With more than one there is a queue, and a queue needs to be
+    // drawn: how much is behind the price and in what order it gets hit.
+    const stack = depth.length < 2 ? '' : `
+      <span class="live-bet-depth">
+        <span class="live-bet-depth-head">${makers} makers &middot; first in line first</span>
+        ${depth.map((d, i) => {
+          const me = _member && d.id === _member.id
+          // Every amount in this column is a TAKER's, so that the column
+          // adds up to the price above it. On your own row that is the
+          // wrong way round -- at 2-1 the man who laid $10 would read
+          // "$20" against his own name -- so your end is written out
+          // underneath, which is the figure you want before pulling back
+          // anyway.
+          return `<span class="live-bet-depth-row${me ? ' live-bet-depth-mine' : ''}">
+            <span class="live-bet-depth-who">${me ? 'You' : escapeHtml(name(d.id))}
+              ${me ? `<span class="live-bet-depth-yours">yours: ${
+                money(d.win)} to win ${money(d.risk)}</span>` : ''}
+            </span>
+            <span class="live-bet-depth-amt">${money(d.risk)}</span>
+            ${i === firstMine ? `<button class="btn btn-sm btn-secondary"
+                       data-cancel-level="${lv.key}">Pull back</button>` : ''}
+          </span>`
+        }).join('')}
+      </span>`
 
     return `<li class="live-bet">
       <div class="live-bet-card">
         <span class="live-bet-team">
-          <span class="live-bet-you">${mine ? "You're on" : 'You take'}</span>
+          <span class="live-bet-you">${allMine ? "You're on" : 'You take'}</span>
           ${escapeHtml(yours)}
         </span>
         <span class="live-bet-against">vs ${escapeHtml(theirs)}</span>
         <span class="live-bet-price">${money(showRisk)} to win ${money(showWin)}</span>
         <span class="pick-odds">${escapeHtml(oddsLabel(showRisk, showWin))}</span>
         <span class="live-bet-from">${courtLabel(court)}${
-          mine ? '' : ' &middot; from ' + escapeHtml(name(offer.offered_by))}</span>
+          depth.length === 1 && !allMine
+            ? ' &middot; from ' + escapeHtml(name(depth[0].id))
+            : ''}</span>
+        ${stack}
         ${action}
-        ${renderThread(offer, court, mine, mineCounter, pending)}
+        ${lv.offers.map(o => renderThread(
+            o, court,
+            !!(_member && o.offered_by === _member.id),
+            _member && _counters.find(c => c.offer_id === o.id && c.countered_by === _member.id),
+            _counters.filter(c => c.offer_id === o.id)
+          )).join('')}
       </div>
     </li>`
   }).join('')
@@ -547,7 +655,7 @@ function renderOpenBoard() {
         <h2 class="live-board-title">
           <span class="live-board-dot" aria-hidden="true"></span>
           Up for grabs
-          <span class="live-board-count">${live.length} going</span>
+          <span class="live-board-count">${levels.length} going</span>
         </h2>
         <ul class="live-board-list">${rows}</ul>
       </div>
@@ -1022,34 +1130,107 @@ async function onPost(courtId, side) {
   postedFlash(courtId, `Bet posted! ${said}`)
 }
 
-async function onTake(offerId) {
-  const asked = centsFrom(`take-amt-${offerId}`)
+/**
+ * Take a market — not an offer.
+ *
+ * The line on the board is one price with several men behind it, so one
+ * tap can be several bets. They get hit in the order they were posted:
+ * the man who made the price first gets filled first, and only what he
+ * cannot cover rolls to the next. That is the whole reason the queue is
+ * drawn on the card — it has to be the order the money actually goes in.
+ *
+ * One take_offer call per maker, each its own locked transaction, rather
+ * than one call that walks the book. Nothing is lost by that: a maker who
+ * was emptied by somebody else a second ago just raises, and the ask
+ * carries on down the queue to the next man. Which is exactly what should
+ * happen — it is the price you came for, not the person.
+ *
+ * So an error only matters if NOTHING went on. If a dollar was matched,
+ * the news is what was matched.
+ */
+async function onTake(key) {
+  const level = _levels[key]
+  if (!level) return flash('That price has gone.')
+
+  const asked = centsFrom(`take-amt-${key}`)
   if (!asked) return flash('Put in what you want to risk.')
 
-  const { data, error } = await supabase.rpc('take_offer', {
-    p_offer_id:   offerId,
-    p_risk_cents: asked
-  })
-  if (error) return flash(error.message)
+  let left   = asked
+  let risked = 0
+  let toWin  = 0
+  let failed = null
+  const hit  = []
 
-  // The function fills whatever is left rather than failing, and absorbs a
-  // sub-dollar sliver rather than leaving it, so what actually went on can
-  // differ from what was asked for in either direction. Say what happened.
-  const risked = Number(data?.taker_risk_cents ?? 0)
-  const toWin  = Number(data?.poster_risk_cents ?? 0)
+  for (const offer of level.takeable) {
+    // The floor take_offer itself enforces. Below it there is nothing to
+    // ask for, and asking anyway only earns an exception.
+    if (left < 100) break
 
-  flash(risked !== asked
-    ? `${money(risked)} was what was left on that offer, so that's what you're on for — risking ${money(risked)} to win ${money(toWin)}.`
-    : `You're on — risking ${money(risked)} to win ${money(toWin)}.`, 'success')
+    const { data, error } = await supabase.rpc('take_offer', {
+      p_offer_id:   offer.id,
+      p_risk_cents: left
+    })
+    if (error) { failed = error; continue }
+
+    const r = Number(data?.taker_risk_cents ?? 0)
+    if (r <= 0) continue
+    risked += r
+    toWin  += Number(data?.poster_risk_cents ?? 0)
+    left   -= r
+    hit.push(name(offer.offered_by))
+  }
+
+  if (risked === 0) return flash(failed?.message || 'Nothing left on that price.')
+
+  // Short of the ask for two different reasons, and they do not read the
+  // same. Either the price ran out of men -- worth saying -- or there is
+  // still money there and the last few cents of the ask were below the
+  // dollar take_offer will deal in, which is not news.
+  const ranOut = left >= 100
+
+  // Against whom, in the order they were hit — and each man once, since
+  // a maker with two offers at this price is still one bet to you.
+  const who = [...new Set(hit)]
+  const vs  = who.length === 1
+    ? ` with ${who[0]}`
+    : ` across ${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}`
+
+  // take_offer fills whatever is left rather than failing, and absorbs a
+  // sub-dollar sliver rather than leaving it, so what went on can differ
+  // from what was asked for in either direction. Say what happened.
+  flash(risked === asked
+    ? `You're on — risking ${money(risked)} to win ${money(toWin)}${vs}.`
+    : ranOut
+      ? `${money(risked)} was all that was there, so that's what you're on for — risking ${money(risked)} to win ${money(toWin)}${vs}.`
+      : `You're on for ${money(risked)} — risking ${money(risked)} to win ${money(toWin)}${vs}.`, 'success')
   await refresh()
 }
 
-async function onCancel(offerId) {
-  const { data, error } = await supabase.rpc('cancel_offer', { p_offer_id: offerId })
-  if (error) return flash(error.message)
+/**
+ * Pull back your own money out of a price line. Your own, and only the
+ * part nobody has taken — anything matched is a bet somebody else is
+ * holding and stays live.
+ *
+ * A line can hold more than one of your offers (nothing stops a man
+ * posting the same price twice), and they went up as one number, so they
+ * come down as one too.
+ */
+async function onCancel(key) {
+  const level = _levels[key]
+  if (!level || !level.mine.length) return flash('Nothing of yours left there.')
 
-  flash(Number(data) > 0
-    ? `Pulled back the ${money(data)} nobody had taken. Anything already matched stays live.`
+  let back   = 0
+  let failed = null
+  for (const offer of level.mine) {
+    const { data, error } = await supabase.rpc('cancel_offer', { p_offer_id: offer.id })
+    if (error) { failed = error; continue }
+    back += Number(data) || 0
+  }
+
+  if (back === 0 && failed) return flash(failed.message)
+
+  flash(back > 0
+    ? `Pulled back the ${money(back)} nobody had taken. Anything already matched stays live.`
     : 'Nothing left to pull back.', 'success')
   await refresh()
 }
@@ -1088,7 +1269,7 @@ export async function loadPicks(container, member) {
     const closeC  = event.target.closest('[data-close-counter]')
     const post   = event.target.closest('[data-post]')
     const take   = event.target.closest('[data-take]')
-    const cancel = event.target.closest('[data-cancel]')
+    const cancel = event.target.closest('[data-cancel-level]')
 
     if (step) {
       event.preventDefault()
@@ -1112,7 +1293,7 @@ export async function loadPicks(container, member) {
     if (closeC)  { event.preventDefault(); await onCloseCounter(closeC.dataset.closeCounter) }
     if (post)   { event.preventDefault(); await onPost(post.dataset.post, Number(post.dataset.side)) }
     if (take)   { event.preventDefault(); await onTake(take.dataset.take) }
-    if (cancel) { event.preventDefault(); await onCancel(cancel.dataset.cancel) }
+    if (cancel) { event.preventDefault(); await onCancel(cancel.dataset.cancelLevel) }
   })
 
   document.addEventListener('input', event => {
