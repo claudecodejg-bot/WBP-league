@@ -90,7 +90,8 @@
       <button id="modal-close" class="modal-close-btn">&times;</button>
     </div>
     <div class="modal-body">
-      <p class="modal-subtitle">Set the location and time for each court.</p>
+      <p class="modal-subtitle">Set the location and time for each court.
+        Court 1&rsquo;s location fills the rest &mdash; change any of them on its own.</p>
       <div id="modal-courts"></div>
     </div>
     <div class="modal-footer">
@@ -394,6 +395,26 @@
           </div>
         </div>`
     }).join('')
+
+    // Nearly every Monday is played at one club, so court 1 leads and the
+    // rest follow it. A court somebody has set for itself stops following:
+    // it has been answered, and a later change to court 1 should not
+    // quietly undo the one deliberate choice on the form. The flags live
+    // on the elements, which are rebuilt every time this modal opens, so
+    // there is nothing to reset.
+    const locationSelects = [...courtsDiv.querySelectorAll('.court-location')]
+    const [first, ...rest] = locationSelects
+
+    first?.addEventListener('change', () => {
+      for (const other of rest) {
+        if (other.dataset.ownChoice === 'yes') continue
+        other.value = first.value
+      }
+    })
+
+    for (const other of rest) {
+      other.addEventListener('change', () => { other.dataset.ownChoice = 'yes' })
+    }
 
     document.getElementById('schedule-modal').style.display = 'flex'
   }
