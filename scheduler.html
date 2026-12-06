@@ -355,6 +355,17 @@
   let currentResult  = null
   let pendingOptIdx  = null
 
+  // The courts the league actually plays on, in the order they come up.
+  // Typed free-hand until now, which is how you end up with "Woodway CC"
+  // on one row and "Woodway" on the next and two locations in the data
+  // that are the same place. First in the list is the default, because
+  // it is where most Mondays are played.
+  //
+  // Somewhere new? Add it here and it appears on every court row. The
+  // strings are what gets stored, so changing one renames that location
+  // for schedules made from then on, not for the ones already saved.
+  const LOCATIONS = ['Woodway CC', 'Wee Burn', 'MSX', 'Ox Ridge', 'CCD']
+
   function selectOption(idx) {
     const { options, idToName } = currentResult
     const opt = options[idx]
@@ -372,7 +383,9 @@
           <div class="modal-court-fields">
             <div class="modal-field">
               <label>Location</label>
-              <input type="text" class="form-input court-location" data-court="${ci}" value="Woodway CC" placeholder="e.g. Woodway CC">
+              <select class="form-input court-location" data-court="${ci}">
+                ${LOCATIONS.map((loc, i) => `<option value="${loc}"${i === 0 ? ' selected' : ''}>${loc}</option>`).join('')}
+              </select>
             </div>
             <div class="modal-field">
               <label>Time</label>

@@ -327,7 +327,40 @@
       </section>`
   }
 
+  // The pairings and the availability nudge are two answers to the same
+  // question, and only one of them is worth putting on the page. While a
+  // schedule is up, the courts ARE the answer -- asking a man to tell us
+  // when he can play, on a night he is already down to play, reads as if
+  // nobody looked. The nudge comes back the moment the results land and
+  // the courts come down, which is when next Monday is the live question.
+  let _scheduleUp   = false   // a schedule is showing
+  let _upcomingDone = false   // ...and we actually know that yet
+  let _nudgeHtml    = ''      // written once the scores are in
+
+  // Both halves of this arrive on their own clock, so each calls here and
+  // whichever is last does the painting. Nothing is painted until the
+  // schedule is settled: drawing the nudge and pulling it away a moment
+  // later is worse than taking the moment.
+  function paintNudge() {
+    if (!_upcomingDone) return
+    const el = document.getElementById('avail-nudge')
+    if (!el) return
+    el.innerHTML = (_scheduleUp || !_nudgeHtml) ? '' : _nudgeHtml
+  }
+
+  // Wrapper so that EVERY way out of renderUpcoming -- and there are six,
+  // most of them early returns -- still ends with the nudge being decided.
+  // A schedule that fails to load must not leave the nudge hidden for good.
   async function loadUpcoming() {
+    try {
+      await renderUpcoming()
+    } finally {
+      _upcomingDone = true
+      paintNudge()
+    }
+  }
+
+  async function renderUpcoming() {
     const today = localDate()
     const grace = localDate(new Date(Date.now() - 7 * 86400000))
     let data
@@ -414,6 +447,7 @@
     })
 
     document.getElementById('upcoming-container').innerHTML = html + '</div>'
+    _scheduleUp = true
   }
 
   // ── Season state ──────────────────────────────────────────────────────
@@ -687,14 +721,16 @@
 
     document.getElementById('latest-result-container').innerHTML = html + '</div>'
 
-    // Written here, but it lands in #avail-nudge up under the season
-    // panel: it is still the scores that decide whether there is anything
-    // to nudge about, and nothing above knows that yet.
-    document.getElementById('avail-nudge').innerHTML = `
+    // Written here because the scores are what prove there is a season
+    // worth nudging about, but handed to paintNudge rather than put on the
+    // page: whether it is shown is the schedule's call, and it lands in
+    // #avail-nudge up under the season panel either way.
+    _nudgeHtml = `
       <div class="avail-nudge">
         <strong>Playing this week?</strong>
         <a href="availability.html" class="avail-nudge-link">Update your availability</a>.
       </div>`
+    paintNudge()
   }
 
   function animate(el, target) {
