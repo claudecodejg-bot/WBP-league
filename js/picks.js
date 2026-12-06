@@ -555,6 +555,23 @@ function renderOpenBoard() {
 }
 
 /**
+ * The men on the other end of one man's bets, written out: "Adams",
+ * "Adams & Baum", "Adams, Baum & Ridder".
+ *
+ * Past three it stops naming them and counts instead. The column is
+ * narrow, and a fourth name buys nothing a number does not -- you came
+ * to this row to read what HE has on it, and the list is only there so
+ * the row is not an orphan.
+ */
+function foeList(ids) {
+  const names = [...(ids || [])].map(name).sort((a, b) => a.localeCompare(b))
+  if (!names.length) return ''
+  if (names.length === 1) return names[0]
+  if (names.length > 3)  return `${names.slice(0, 2).join(', ')} +${names.length - 2}`
+  return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`
+}
+
+/**
  * Bets already struck, in their own livery. Navy where the open board is
  * charcoal and the posting panel is green: three lit boxes on a page
  * only work if no two of them are the same colour.
@@ -606,15 +623,34 @@ function renderAcceptedBoard() {
       stakes[side].set(id, at)
     }
 
+    // Grouping by side answers "who is on which team" but throws away the
+    // thing a wager actually is: two men against each other. On a court
+    // with one bet, the page showed Grills in one column and Adams in the
+    // other and left you to work out that they were the same bet. So the
+    // pairing is kept as well -- every man and the men he is actually
+    // booked against, which is the only part of a fill the side columns
+    // cannot show.
+    const foes = { 1: new Map(), 2: new Map() }
+    const pair = (side, id, foe) => {
+      const at = foes[side].get(id) || new Set()
+      at.add(foe)
+      foes[side].set(id, at)
+    }
+
     for (const { fill, offer } of inCourt) {
       const takerSide = offer.side === 1 ? 2 : 1
       bump(offer.side, offer.offered_by, fill.poster_risk_cents, fill.taker_risk_cents)
       bump(takerSide,  fill.taker,       fill.taker_risk_cents,  fill.poster_risk_cents)
+      pair(offer.side, offer.offered_by, fill.taker)
+      pair(takerSide,  fill.taker,       offer.offered_by)
     }
 
     const sides = [1, 2].map(side => {
       const backers = [...stakes[side].entries()]
-        .map(([id, at]) => ({ id, name: name(id), risk: at.risk, win: at.win }))
+        .map(([id, at]) => ({
+          id, name: name(id), risk: at.risk, win: at.win,
+          foes: foeList(foes[side].get(id))
+        }))
         // Most on it first; the name breaks a tie so the order is stable.
         .sort((a, b) => b.risk - a.risk || a.name.localeCompare(b.name))
 
@@ -632,18 +668,28 @@ function renderAcceptedBoard() {
           <ul class="taken-list">
             ${backers.map(b => `<li class="taken-row${
               _member && b.id === _member.id ? ' taken-row-mine' : ''}">
-              <span class="taken-who">${escapeHtml(b.name)}</span>
+              <span class="taken-who">${escapeHtml(b.name)}
+                <span class="taken-foe">v ${escapeHtml(b.foes)}</span>
+              </span>
               <span class="taken-amt">${money(b.risk)}
                 <span class="taken-win">to win ${money(b.win)}</span>
               </span>
             </li>`).join('')}
           </ul>
         </section>`
-    }).join('')
+    })
+
+    // Dropped between the columns rather than drawn as a plain rule: the
+    // hairline said "two lists", the word says "two ends of one thing".
+    // Hidden from a screen reader, which gets the same news in words on
+    // every row above.
+    const vs = `<div class="taken-vs" aria-hidden="true">
+      <span class="taken-vs-word">vs</span>
+    </div>`
 
     return `<div class="live-board-group">
       <h3 class="live-board-group-title">${courtLabel(court)}</h3>
-      <div class="taken-sides">${sides}</div>
+      <div class="taken-sides">${sides[0]}${vs}${sides[1]}</div>
     </div>`
   }).join('')
 

@@ -3722,12 +3722,26 @@ footer {
    the same poster once for every person who took him. */
 .taken-sides {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 1.25rem;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0 0.9rem;
 }
-.taken-side + .taken-side {
-  border-left: 1px solid rgba(207,228,255,0.2);
-  padding-left: 1.25rem;
+/* The middle column. A rule between two lists says "two lists"; the word
+   says the second is the answer to the first. The line is drawn above and
+   below it so the column still reads as divided. */
+.taken-vs {
+  align-self: stretch;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 0.3rem;
+}
+.taken-vs::before,
+.taken-vs::after {
+  content: ''; flex: 1 1 0; width: 1px; min-height: 0.4rem;
+  background: rgba(207,228,255,0.22);
+}
+.taken-vs-word {
+  color: rgba(207,228,255,0.75);
+  font-size: 0.6rem; font-weight: 800;
+  letter-spacing: 0.14em; text-transform: uppercase;
 }
 .taken-side-team {
   margin: 0 0 0.35rem;
@@ -3743,7 +3757,17 @@ footer {
   font-size: 0.88rem;
 }
 .taken-row:last-child { border-bottom: 0; }
-.taken-who { color: var(--white); font-weight: 600; }
+.taken-who {
+  display: flex; flex-direction: column;
+  color: var(--white); font-weight: 600;
+}
+/* Who he is booked against. The side columns can say which team a man
+   backed but not who he is playing for the money, and that is the part
+   people were missing: two names in two boxes, one bet between them. */
+.taken-foe {
+  color: rgba(207,228,255,0.7);
+  font-size: 0.72rem; font-weight: 600;
+}
 .taken-amt { color: #cfe4ff; font-weight: 700; white-space: nowrap; }
 /* The payout, in the same green as a winning side, because it is the
    figure that changes hands — the stake next to it is only what was
@@ -3761,12 +3785,19 @@ footer {
 .taken-row-mine .taken-who { color: #ffd86b; }
 .taken-row-mine .taken-amt { color: #ffd86b; }
 .taken-row-mine .taken-win { color: #ffd86b; }
+/* Dimmer than the name above it, so your own row still has a top line. */
+.taken-row-mine .taken-foe { color: rgba(255,216,107,0.72); }
 
 @media (max-width: 640px) {
-  .taken-sides { grid-template-columns: 1fr; gap: 0.85rem; }
-  .taken-side + .taken-side {
-    border-left: 0; padding-left: 0;
-    border-top: 1px solid rgba(207,228,255,0.2); padding-top: 0.7rem;
+  /* Stacked, so the divider turns on its side with everything else. */
+  .taken-sides { grid-template-columns: 1fr; gap: 0.7rem 0; }
+  .taken-vs {
+    flex-direction: row; gap: 0.6rem;
+    margin: 0.1rem 0;
+  }
+  .taken-vs::before,
+  .taken-vs::after {
+    width: auto; height: 1px; min-height: 0;
   }
 }
 
