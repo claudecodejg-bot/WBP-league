@@ -709,6 +709,12 @@ function renderAcceptedBoard() {
 
   if (!groups.length) return ''
 
+  // What the headline counts. It has to be the lines the reader can see,
+  // not the fills behind them: two bites of the same man on one court are
+  // drawn as one line, so counting fills made the board say three above
+  // two rows. Added up as the courts render.
+  let lines = 0
+
   const body = groups.map(({ court, rows: inCourt }) => {
     // Every fill puts exactly one man on each team, so the two columns
     // always have the same number of rows and a row always pairs. Which
@@ -746,6 +752,8 @@ function renderAcceptedBoard() {
         bets.push(row)
       }
     }
+
+    lines += bets.length
 
     const man = (m, sep) => `<span class="h2h-man${sep}${
       _member && m.id === _member.id ? ' h2h-mine' : ''}">
@@ -789,8 +797,7 @@ function renderAcceptedBoard() {
         <h2 class="live-board-title">
           <span class="live-board-dot" aria-hidden="true"></span>
           Accepted wagers!
-          <span class="live-board-count">${
-            groups.reduce((n, g) => n + g.rows.length, 0)} on the line</span>
+          <span class="live-board-count">${lines} on the line</span>
         </h2>
         ${body}
       </div>
