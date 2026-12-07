@@ -603,7 +603,7 @@ function renderOpenBoard() {
     // drawn: how much is behind the price and in what order it gets hit.
     const stack = depth.length < 2 ? '' : `
       <span class="live-bet-depth">
-        <span class="live-bet-depth-head">${makers} makers &middot; first in line first</span>
+        <span class="live-bet-depth-head">${makers} makers &middot; first in, first out</span>
         ${depth.map((d, i) => {
           const me = _member && d.id === _member.id
           // Every amount in this column is a TAKER's, so that the column
