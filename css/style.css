@@ -1119,6 +1119,14 @@ input:focus, select:focus, textarea:focus {
 }
 .upcoming-actions > a { flex: 1 1 12rem; margin: 0; }
 
+/* On a phone three full-width slabs push the courts off the screen. The
+   marquee keeps its own line; the two Results-page buttons share the next. */
+@media (max-width: 640px) {
+  .upcoming-actions > .upcoming-bets { flex-basis: 100%; }
+  .upcoming-actions > .upcoming-scores,
+  .upcoming-actions > .upcoming-vinnys { flex-basis: 8rem; }
+}
+
 .upcoming-bets {
   display: flex;
   align-items: center;
@@ -1161,9 +1169,10 @@ input:focus, select:focus, textarea:focus {
   .upcoming-bets-dot { animation: none; }
 }
 
-/* Charcoal rather than the accent: white on the salmon fails contrast at
-   this size, and it keeps the two shortcuts telling apart at a glance. */
-.upcoming-scores {
+/* The two shortcuts to the Results page, carrying that page's own buttons:
+   Add Scores is .btn-primary orange, Vinny's is the secondary beside it. */
+.upcoming-scores,
+.upcoming-vinnys {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1171,22 +1180,42 @@ input:focus, select:focus, textarea:focus {
   margin: 0 0 0.75rem;
   padding: 0.6rem 1rem;
   border-radius: var(--radius);
-  background: linear-gradient(135deg, #2b2b2b 0%, #4a4a4a 100%);
-  color: var(--white);
   font-size: 0.95rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: none;
-  box-shadow: 0 2px 10px rgba(43,43,43,0.3);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s;
+}
+.upcoming-scores:active,
+.upcoming-vinnys:active { transform: translateY(0); }
+
+.upcoming-scores {
+  background: var(--green-mid);          /* the site's primary-button orange */
+  color: var(--white);
+  box-shadow: 0 2px 10px rgba(244,132,95,0.35);
 }
 .upcoming-scores:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(43,43,43,0.4);
+  box-shadow: 0 4px 16px rgba(244,132,95,0.45);
+  background: var(--green-dark);
   color: var(--white);
 }
-.upcoming-scores:active { transform: translateY(0); }
+
+/* White with a rule rather than .btn-secondary's grey: the panel sits on
+   --gray-100, where that grey all but disappears. */
+.upcoming-vinnys {
+  background: var(--white);
+  color: var(--gray-800);
+  border: 1px solid var(--gray-400);
+  box-shadow: var(--shadow);
+}
+.upcoming-vinnys:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-lg);
+  background: var(--gray-100);
+  color: var(--gray-800);
+}
 
 .upcoming-pill {
   background: var(--accent);

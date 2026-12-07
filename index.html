@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=01b86168">
+  <link rel="stylesheet" href="css/style.css?v=974d1024">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -443,7 +443,10 @@
           Place your bets!
         </a>` : '',
       scoreable ? `<a class="upcoming-scores" href="results.html?add=1">
-          + Add the scores
+          + Add Scores
+        </a>` : '',
+      scoreable ? `<a class="upcoming-vinnys" href="results.html?vinnys=1">
+          &#127867; Vinny&rsquo;s
         </a>` : ''
     ].filter(Boolean).join('')
 
@@ -629,7 +632,9 @@
       : `${holders.length} are tied at the top on ${most} of ${nights} nights.`
     const seasonLine = `<div class="vinnys-home-foot">${nights > 1 ? lead + ' ' : ''}` +
       `<a class="welcome-inline-link" href="standings.html">${
-        nights > 1 ? 'Full table' : 'See the running tally'} &rarr;</a></div>`
+        nights > 1 ? 'Full table' : 'See the running tally'} &rarr;</a>${
+        await _memberReady ? ' &middot; <a class="welcome-inline-link" href="results.html?vinnys=1">Record &rarr;</a>' : ''
+      }</div>`
 
     document.getElementById('vinnys-container').innerHTML = `
       <div class="vinnys-home">
