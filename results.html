@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/results.html">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=22a5daee">
+  <link rel="stylesheet" href="css/style.css?v=01b86168">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -102,10 +102,21 @@
   // Entering a score is open to the whole league: on a night Grills is not
   // playing, somebody still has to put the results in. Changing or deleting
   // one stays with the admin, both here and in the database.
+  // The home page links straight here with ?add=1 to save a step on a match
+  // night. A fragment would not survive the sign-in round trip — safeReturnPage
+  // in auth.js rejects anything with a '#' — so it travels as a query.
+  const _wantsAdd = new URLSearchParams(location.search).get('add') === '1'
+
   let _member = null
   getCurrentMember().then(member => {
     _member = member
-    if (!member) return
+    if (!member) {
+      // Asked for the form without a session: sign in, then come back to it.
+      if (_wantsAdd) {
+        location.href = 'login.html?next=' + encodeURIComponent('results.html?add=1')
+      }
+      return
+    }
 
     const btn = document.getElementById('add-result-btn')
     btn.style.display = ''
@@ -122,6 +133,15 @@
     if (member.is_admin) {
       showEnteredBy(true)
       loadResults(_activeSeason)
+    }
+
+    if (_wantsAdd) {
+      openResultModal()
+      // Spend the flag, so closing the form and reloading doesn't reopen it.
+      // Only 'add' is dropped — ?on=&who= still has honourMatchLink to answer.
+      const q = new URLSearchParams(location.search)
+      q.delete('add')
+      history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''))
     }
   })
 

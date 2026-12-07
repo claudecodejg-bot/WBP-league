@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=22a5daee">
+  <link rel="stylesheet" href="css/style.css?v=01b86168">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -155,6 +155,13 @@
       <div class="home-nav-title">Players</div>
       <div class="home-nav-desc">Individual stats &amp; history</div>
     </a>
+    <!-- Unhidden by JS once we know somebody is signed in: a shortcut to a
+         sign-in-only button is no use to a visitor. -->
+    <a href="results.html?add=1" id="home-add-result" class="home-nav-card home-nav-card-wide hidden">
+      <div class="home-nav-icon">📝</div>
+      <div class="home-nav-title">Add a Result</div>
+      <div class="home-nav-desc">Put a night&rsquo;s scores in</div>
+    </a>
   </div>
 
 </main>
@@ -162,13 +169,22 @@
 <footer>Weed Beach Paddle &mdash; the WBP League, Darien CT &middot; &copy; <span id="footer-year"></span></footer>
 
 <script type="module">
-  import { initNav } from './js/auth.js?v=81b26575'
+  import { initNav, getCurrentMember } from './js/auth.js?v=81b26575'
   import { supabase, escapeHtml as esc } from './js/supabase-client.js?v=2d21059e'
   import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, BREAKING_NEWS, HOLIDAY_BANNER } from './js/config.js?v=f920aa0a'
   import { computeCurrentSeasonStats, isWinner, fmt, winnerFirst } from './js/scoring.js?v=7c26c008'
   import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=fa8090f4'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   initNav('home')
+
+  // Entering a score is open to the whole league, so the shortcuts to it are
+  // shown to anyone signed in. Kicked off here rather than awaited, so the
+  // rest of the page loads alongside it.
+  const _memberReady = getCurrentMember().catch(() => null)
+  _memberReady.then(member => {
+    if (!member) return
+    document.getElementById('home-add-result')?.classList.remove('hidden')
+  })
 
   /**
    * The banner's copy, swapped in place. It writes to the inner div
@@ -416,16 +432,28 @@
     // exclamation mark.
     const bettable = pill !== 'Awaiting Results'
 
+    // Scores go in from the courts around 9pm, so the shortcut belongs on the
+    // night itself as well as on a night still waiting — but never on a night
+    // that has not been played, where there is nothing to put in yet.
+    const scoreable = data.played_on <= today && !!(await _memberReady)
+
+    const actions = [
+      bettable ? `<a class="upcoming-bets" href="picks.html">
+          <span class="upcoming-bets-dot" aria-hidden="true"></span>
+          Place your bets!
+        </a>` : '',
+      scoreable ? `<a class="upcoming-scores" href="results.html?add=1">
+          + Add the scores
+        </a>` : ''
+    ].filter(Boolean).join('')
+
     let html = `
       <div class="upcoming-section">
         <div class="upcoming-header">
           <span class="upcoming-pill">${esc(pill)}</span>
           <span class="upcoming-title">${esc(data.week_label || '')}</span>
         </div>
-        ${bettable ? `<a class="upcoming-bets" href="picks.html">
-          <span class="upcoming-bets-dot" aria-hidden="true"></span>
-          Place your bets!
-        </a>` : ''}`
+        ${actions ? `<div class="upcoming-actions">${actions}</div>` : ''}`
 
     courts.forEach((court, i) => {
       const [p1 = '?', p2 = '?'] = court.team1 || []

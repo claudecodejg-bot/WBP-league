@@ -1108,6 +1108,17 @@ input:focus, select:focus, textarea:focus {
    navigation, and this is an invitation, sitting on the one block that
    says who is playing. Green rather than coral so it reads as the board
    it leads to, not as another page link. */
+/* The upcoming panel can carry two shortcuts on a match night — the board
+   and the score sheet — so they share a row and wrap rather than stacking
+   two full-width slabs on top of each other. */
+.upcoming-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0 0 0.75rem;
+}
+.upcoming-actions > a { flex: 1 1 12rem; margin: 0; }
+
 .upcoming-bets {
   display: flex;
   align-items: center;
@@ -1149,6 +1160,33 @@ input:focus, select:focus, textarea:focus {
 @media (prefers-reduced-motion: reduce) {
   .upcoming-bets-dot { animation: none; }
 }
+
+/* Charcoal rather than the accent: white on the salmon fails contrast at
+   this size, and it keeps the two shortcuts telling apart at a glance. */
+.upcoming-scores {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, #2b2b2b 0%, #4a4a4a 100%);
+  color: var(--white);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 0 2px 10px rgba(43,43,43,0.3);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.upcoming-scores:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(43,43,43,0.4);
+  color: var(--white);
+}
+.upcoming-scores:active { transform: translateY(0); }
 
 .upcoming-pill {
   background: var(--accent);
@@ -1304,6 +1342,9 @@ input:focus, select:focus, textarea:focus {
   text-decoration: none;
   color: var(--text);
 }
+/* A fifth card would otherwise sit alone in half of the last row. */
+.home-nav-card-wide { grid-column: 1 / -1; }
+
 .home-nav-icon { font-size: 2rem; margin-bottom: 0.6rem; }
 .home-nav-title {
   font-size: 1.05rem;
