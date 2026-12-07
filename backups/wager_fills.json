@@ -24,12 +24,36 @@
     "taker_risk_cents": 1000
   },
   {
+    "created_at": "2026-12-06T21:35:44.352749+00:00",
+    "id": "2d33e25c-82d8-4f7f-99fd-f1de5c785230",
+    "offer_id": "c70c79ad-233f-4774-a161-35bbb726997a",
+    "poster_risk_cents": 167,
+    "taker": "fd139b77-891a-4e38-beb0-86de22a31ebe",
+    "taker_risk_cents": 500
+  },
+  {
+    "created_at": "2026-12-07T01:12:52.421415+00:00",
+    "id": "31d34756-af9b-4cfb-9393-e3b9fa871851",
+    "offer_id": "c06e514d-7f93-4081-b097-4cdb5ca0594a",
+    "poster_risk_cents": 400,
+    "taker": "afadabfe-5fd5-4053-b6da-af7049d2be28",
+    "taker_risk_cents": 500
+  },
+  {
     "created_at": "2026-11-16T02:01:48.618565+00:00",
     "id": "3bb4456c-7bae-48fc-be88-8683777c6c38",
     "offer_id": "41747d26-60a1-47ea-bc6b-645878be2271",
     "poster_risk_cents": 500,
     "taker": "e242608b-cf43-4efa-a7a0-03cf032cd204",
     "taker_risk_cents": 500
+  },
+  {
+    "created_at": "2026-12-06T23:41:32.168178+00:00",
+    "id": "677decf9-a7b0-4c1a-9d04-ddee25e468e0",
+    "offer_id": "c06e514d-7f93-4081-b097-4cdb5ca0594a",
+    "poster_risk_cents": 800,
+    "taker": "afadabfe-5fd5-4053-b6da-af7049d2be28",
+    "taker_risk_cents": 1000
   },
   {
     "created_at": "2026-11-28T22:09:11.619017+00:00",
