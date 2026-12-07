@@ -663,26 +663,23 @@ function renderOpenBoard() {
 }
 
 /**
- * The men on the other end of one man's bets, written out: "Adams",
- * "Adams & Baum", "Adams, Baum & Ridder".
- *
- * Past three it stops naming them and counts instead. The column is
- * narrow, and a fourth name buys nothing a number does not -- you came
- * to this row to read what HE has on it, and the list is only there so
- * the row is not an orphan.
- */
-function foeList(ids) {
-  const names = [...(ids || [])].map(name).sort((a, b) => a.localeCompare(b))
-  if (!names.length) return ''
-  if (names.length === 1) return names[0]
-  if (names.length > 3)  return `${names.slice(0, 2).join(', ')} +${names.length - 2}`
-  return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`
-}
-
-/**
  * Bets already struck, in their own livery. Navy where the open board is
  * charcoal and the posting panel is green: three lit boxes on a page
  * only work if no two of them are the same colour.
+ *
+ * ONE ROW PER BET, UNDER THE COURT'S TWO TEAMS.
+ *
+ * The court names its teams once, left and right. Under them, each bet
+ * is a row: the man backing the left-hand team, and across from him the
+ * man who took the other end. They are opposite each other on the page
+ * because they are opposite each other in the bet, which is the one
+ * thing a wager board has to get across.
+ *
+ * ONE FIGURE A MAN, NOT TWO. The old card printed "$10 to win $8" on one
+ * side and "$8 to win $10" on the other, which is the same two numbers
+ * twice: what you risk IS what the man across from you is playing to
+ * win. So each man carries only what he collects, and his stake is read
+ * off the other column.
  */
 function renderAcceptedBoard() {
   const byOffer = Object.fromEntries(_offers.map(o => [o.id, o]))
@@ -713,91 +710,47 @@ function renderAcceptedBoard() {
   if (!groups.length) return ''
 
   const body = groups.map(({ court, rows: inCourt }) => {
-    // CONSOLIDATED BY SIDE, not one card per fill. A card per fill names
-    // only the taker and leaves the other end as "v Grills", which says
-    // who he is but not which team he is on — and it prints the same
-    // poster once for every person who took him. Two columns, a team
-    // each, with every backer and what they have on it, answers "who is
-    // on which side" in one look.
-    // Two figures per name, not one. The stake alone reads as the payout
-    // to anyone glancing, and at these odds it usually isn't: a $10 bet
-    // taken at 2-1 against collects $5. Each end risks its own number
-    // and collects the other's, so one bet is the same pair swapped.
-    const stakes = { 1: new Map(), 2: new Map() }
-    const bump = (side, id, risk, win) => {
-      const at = stakes[side].get(id) || { risk: 0, win: 0 }
-      at.risk += Number(risk) || 0
-      at.win  += Number(win)  || 0
-      stakes[side].set(id, at)
-    }
-
-    // Grouping by side answers "who is on which team" but throws away the
-    // thing a wager actually is: two men against each other. On a court
-    // with one bet, the page showed Grills in one column and Adams in the
-    // other and left you to work out that they were the same bet. So the
-    // pairing is kept as well -- every man and the men he is actually
-    // booked against, which is the only part of a fill the side columns
-    // cannot show.
-    const foes = { 1: new Map(), 2: new Map() }
-    const pair = (side, id, foe) => {
-      const at = foes[side].get(id) || new Set()
-      at.add(foe)
-      foes[side].set(id, at)
-    }
-
-    for (const { fill, offer } of inCourt) {
-      const takerSide = offer.side === 1 ? 2 : 1
-      bump(offer.side, offer.offered_by, fill.poster_risk_cents, fill.taker_risk_cents)
-      bump(takerSide,  fill.taker,       fill.taker_risk_cents,  fill.poster_risk_cents)
-      pair(offer.side, offer.offered_by, fill.taker)
-      pair(takerSide,  fill.taker,       offer.offered_by)
-    }
-
-    const sides = [1, 2].map(side => {
-      const backers = [...stakes[side].entries()]
-        .map(([id, at]) => ({
-          id, name: name(id), risk: at.risk, win: at.win,
-          foes: foeList(foes[side].get(id))
-        }))
-        // Most on it first; the name breaks a tie so the order is stable.
-        .sort((a, b) => b.risk - a.risk || a.name.localeCompare(b.name))
-
-      // What this whole side collects between them. Only worth a line
-      // when more than one name is on it — with one it just repeats the
-      // row underneath.
-      const pays = backers.reduce((sum, b) => sum + b.win, 0)
-
-      return `
-        <section class="taken-side">
-          <h4 class="taken-side-team">${escapeHtml(sideNames(court, side))}</h4>
-          ${backers.length > 1
-            ? `<p class="taken-side-pays">Pays ${money(pays)} between them</p>`
-            : ''}
-          <ul class="taken-list">
-            ${backers.map(b => `<li class="taken-row${
-              _member && b.id === _member.id ? ' taken-row-mine' : ''}">
-              <span class="taken-who">${escapeHtml(b.name)}
-                <span class="taken-foe">v ${escapeHtml(b.foes)}</span>
-              </span>
-              <span class="taken-amt">${money(b.risk)}
-                <span class="taken-win">to win ${money(b.win)}</span>
-              </span>
-            </li>`).join('')}
-          </ul>
-        </section>`
+    // Every fill puts exactly one man on each team, so the two columns
+    // always have the same number of rows and a row always pairs. Which
+    // column a man lands in is his SIDE, not whether he posted: a poster
+    // and a taker are the same thing once the bet is struck.
+    const bets = inCourt.map(({ fill, offer }) => {
+      const poster = { id: offer.offered_by, side: offer.side,     win: fill.taker_risk_cents }
+      const taker  = { id: fill.taker,       side: 3 - offer.side, win: fill.poster_risk_cents }
+      return poster.side === 1 ? [poster, taker] : [taker, poster]
     })
 
-    // Dropped between the columns rather than drawn as a plain rule: the
-    // hairline said "two lists", the word says "two ends of one thing".
-    // Hidden from a screen reader, which gets the same news in words on
-    // every row above.
-    const vs = `<div class="taken-vs" aria-hidden="true">
-      <span class="taken-vs-word">vs</span>
-    </div>`
+    const man = (m, sep) => `<span class="h2h-man${sep}${
+      _member && m.id === _member.id ? ' h2h-mine' : ''}">
+      <span class="h2h-who">${escapeHtml(name(m.id))}</span>
+      <span class="h2h-win">to win ${money(m.win)}</span>
+    </span>`
+
+    // What a whole side collects between them. Only worth a line where
+    // more than one man is on it — above a single row it just repeats
+    // that row.
+    const totals = [0, 1].map(i => bets.reduce((n, b) => n + b[i].win, 0))
+    const foot = bets.length < 2 ? '' : `
+      <span class="h2h-tot">${money(totals[0])} between them</span>
+      <span class="h2h-rule" aria-hidden="true"></span>
+      <span class="h2h-tot">${money(totals[1])} between them</span>`
 
     return `<div class="live-board-group">
       <h3 class="live-board-group-title">${courtLabel(court)}</h3>
-      <div class="taken-sides">${sides[0]}${vs}${sides[1]}</div>
+      <div class="h2h">
+        <span class="h2h-team">${escapeHtml(sideNames(court, 1))}</span>
+        <span class="h2h-vs">vs</span>
+        <span class="h2h-team">${escapeHtml(sideNames(court, 2))}</span>
+        ${bets.map(([left, right], i) => {
+          // A rule between bets, but not above the first one — the team
+          // names are already its lid.
+          const sep = i === 0 ? '' : ' h2h-sep'
+          return `${man(left, sep)}
+            <span class="h2h-rule" aria-hidden="true"></span>
+            ${man(right, sep)}`
+        }).join('')}
+        ${foot}
+      </div>
     </div>`
   }).join('')
 
