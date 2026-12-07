@@ -714,11 +714,38 @@ function renderAcceptedBoard() {
     // always have the same number of rows and a row always pairs. Which
     // column a man lands in is his SIDE, not whether he posted: a poster
     // and a taker are the same thing once the bet is struck.
-    const bets = inCourt.map(({ fill, offer }) => {
+    //
+    // ONE ROW PER PAIR OF MEN, not per fill. Taking a bit more of the
+    // same man's price writes a second fill, and that printed as a
+    // second row -- "Grills to win $8" above "Grills to win $4" against
+    // the same Adams, which is one bet shown as two. They are added
+    // instead. Different prices add fine: a row says what that man
+    // collects if his side wins, and $8 of it at 4-5 and $4 at even
+    // money is still $12 off the same man.
+    //
+    // The key is ordered by SIDE, so two men who also have a bet the
+    // other way round on the same court keep their own row. Those are
+    // opposed positions and adding them would cancel out real money.
+    const bets = []
+    const pairs = new Map()
+    for (const { fill, offer } of inCourt) {
       const poster = { id: offer.offered_by, side: offer.side,     win: fill.taker_risk_cents }
       const taker  = { id: fill.taker,       side: 3 - offer.side, win: fill.poster_risk_cents }
-      return poster.side === 1 ? [poster, taker] : [taker, poster]
-    })
+      const [left, right] = poster.side === 1 ? [poster, taker] : [taker, poster]
+
+      const key = `${left.id}|${right.id}`
+      const at  = pairs.get(key)
+      if (at) {
+        at[0].win += left.win
+        at[1].win += right.win
+      } else {
+        // _fills comes back oldest first, so a pair sits where their
+        // first bet together put them.
+        const row = [{ id: left.id, win: left.win }, { id: right.id, win: right.win }]
+        pairs.set(key, row)
+        bets.push(row)
+      }
+    }
 
     const man = (m, sep) => `<span class="h2h-man${sep}${
       _member && m.id === _member.id ? ' h2h-mine' : ''}">
@@ -728,12 +755,14 @@ function renderAcceptedBoard() {
 
     // What a whole side collects between them. Only worth a line where
     // more than one man is on it — above a single row it just repeats
-    // that row.
+    // that row. Kept short: "between them" wrapped onto two lines in
+    // half the width of a phone, which cost more height than the figure
+    // was worth.
     const totals = [0, 1].map(i => bets.reduce((n, b) => n + b[i].win, 0))
     const foot = bets.length < 2 ? '' : `
-      <span class="h2h-tot">${money(totals[0])} between them</span>
+      <span class="h2h-tot">${money(totals[0])} in all</span>
       <span class="h2h-rule" aria-hidden="true"></span>
-      <span class="h2h-tot">${money(totals[1])} between them</span>`
+      <span class="h2h-tot">${money(totals[1])} in all</span>`
 
     return `<div class="live-board-group">
       <h3 class="live-board-group-title">${courtLabel(court)}</h3>
