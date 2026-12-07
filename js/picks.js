@@ -53,16 +53,6 @@ function todayISO() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-/**
- * Do two clock times mean the same thing? toLocaleTimeString puts a NARROW
- * NO-BREAK SPACE (U+202F) before AM/PM on current ICU, while start_time is
- * typed by hand with an ordinary space, so a plain === quietly says no.
- */
-function sameTime(a, b) {
-  const norm = s => String(s ?? '').replace(/\s+/gu, ' ').trim().toUpperCase()
-  return norm(a) !== '' && norm(a) === norm(b)
-}
-
 /** "Monday, November 16" — parsed as local, so it can't slip back a day. */
 function prettyDate(iso) {
   const [y, m, d] = String(iso).split('-').map(Number)
@@ -84,16 +74,18 @@ function sideNames(court, side) {
 }
 
 /**
- * A court is shut once its status moves on, once its start time passes, or
- * once it has a result. The last of those is belt and braces — a result
- * cannot normally land before the close time, since it comes from a match
- * that had not been played yet — but a corrected score or an early entry
- * should not reopen the book on a court whose answer is already on screen.
+ * A court is shut once its status moves on or once it has a result.
+ *
+ * There is deliberately no clock here any more. The board used to shut at
+ * first serve, which meant a price could not be put up at 7:05 while the
+ * first game was being warmed up — and nobody in this league bets once
+ * play has started anyway. What does still shut it is the score going in:
+ * results land hours after play, and until one exists there is nothing to
+ * know. post_offer and take_offer enforce the same rule, so this is the
+ * display of that rule, not the rule itself.
  */
 function isClosed(court) {
-  return court.status !== 'open'
-      || _results[court.id] != null
-      || new Date(court.closes_at) <= new Date()
+  return court.status !== 'open' || _results[court.id] != null
 }
 
 /** Which side the signed-in member is playing on this court, or null. */
@@ -159,7 +151,7 @@ async function fetchAll() {
   // costs the board nothing.
   const [courtsRes, membersRes, awards] = await Promise.all([
     supabase.from('scheduled_courts')
-      .select('id, season, played_on, week_label, court_no, t1p1, t1p2, t2p1, t2p2, location, start_time, closes_at, status')
+      .select('id, season, played_on, week_label, court_no, t1p1, t1p2, t2p1, t2p2, location, start_time, status')
       .gte('played_on', today)
       .neq('status', 'void')
       .order('played_on', { ascending: true })
@@ -901,8 +893,6 @@ function renderCourt(court) {
   const closed  = isClosed(court)
   const myTeam  = mySide(court)
   const won     = _results[court.id] ?? null
-  const closeAt = new Date(court.closes_at)
-    .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
   // Dim the side that lost rather than only crowning the winner, so a
   // finished court reads at a glance without anybody doing the names.
@@ -911,6 +901,9 @@ function renderCourt(court) {
     return `<span class="pick-team${outcome}">${escapeHtml(sideNames(court, side))}</span>`
   }).join('<span class="pick-vs">vs</span>')
 
+  // Nothing is printed about closing time, because there is none: a court
+  // is open until its score is in. "final" and "closed" are states, not
+  // deadlines.
   let state
   if (won !== null) {
     // Not "X won": the winning name is marked and the loser is dimmed,
@@ -918,13 +911,8 @@ function renderCourt(court) {
     state = ' &middot; <strong>final</strong>'
   } else if (closed) {
     state = ' &middot; <strong>closed</strong>'
-  } else if (sameTime(closeAt, court.start_time)) {
-    // The board normally closes at first serve, so printing the same time
-    // twice ("7:00 PM · Woodway · closes 7:00 PM") just reads as a mistake.
-    // The "?" at the top of the page says so once, in words.
-    state = ''
   } else {
-    state = ` &middot; closes ${escapeHtml(closeAt)}`
+    state = ''
   }
 
   return `

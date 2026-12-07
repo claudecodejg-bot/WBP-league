@@ -2880,6 +2880,22 @@ footer {
   text-align: right;
 }
 
+/* Admin only. Sits under the card with the entered-by line, and carries its
+   own rule only when that line is absent — two rules in a row reads as a
+   mistake. */
+.match-correct {
+  grid-column: 1 / -1;
+  margin-top: 0.4rem;
+  text-align: right;
+}
+.match-entered-by + .match-correct { margin-top: 0.3rem; }
+.match-correct:first-of-type {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--gray-200);
+}
+.match-entered-by + .match-correct { padding-top: 0; border-top: none; }
+.match-correct .btn { font-size: 0.72rem; padding: 0.25rem 0.6rem; }
+
 /* ----- Picking which courts to score ----- */
 /* Anyone in the league can enter a result, and most will only be entering
    the one court they played, so the night is offered as a tick-list rather

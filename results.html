@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/results.html">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=974d1024">
+  <link rel="stylesheet" href="css/style.css?v=962ee583">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -87,9 +87,10 @@
 
 <script type="module">
   import { initNav, getCurrentMember } from './js/auth.js?v=81b26575'
-  import { supabase } from './js/supabase-client.js?v=2d21059e'
+  import { supabase, escapeHtml } from './js/supabase-client.js?v=2d21059e'
   import { CURRENT_SEASON, UNOFFICIAL_WEEKS } from './js/config.js?v=f920aa0a'
-  import { loadResults, knownSeasons, showEnteredBy, findMatch } from './js/results.js?v=9ea36d83'
+  import { loadResults, knownSeasons, showEnteredBy, showCorrectButtons, matchById,
+           memberName, findMatch } from './js/results.js?v=6ab15d26'
   import { matchScore, isWinner, fmt, winnerFirst } from './js/scoring.js?v=7c26c008'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   initNav('results')
@@ -136,6 +137,7 @@
     // The list has already rendered by now, so redraw it from cache.
     if (member.is_admin) {
       showEnteredBy(true)
+      showCorrectButtons(true)
       loadResults(_activeSeason)
     }
 
@@ -1077,6 +1079,113 @@
       closeModal(); loadResults(_activeSeason, { refresh: true })
     })
   }
+
+  // ── Correcting a score already in ────────────────────────────────────
+  // Admin only, and only the six set scores: who played and when is what
+  // identifies the match, so letting those be edited here would quietly turn
+  // a correction into a different match. Those stay a Delete-and-re-enter
+  // job on the admin page, which is the honest way to do it.
+  //
+  // The database has the last word either way — the UPDATE policy on matches
+  // is guarded by auth_is_admin(), so this form drawing is not permission.
+  function openCorrectModal(id) {
+    const m = matchById(id)
+    if (!m) return
+
+    const nameOf = pid => escapeHtml(memberName(pid))
+    const t1 = `${nameOf(m.team1_player1)} &amp; ${nameOf(m.team1_player2)}`
+    const t2 = `${nameOf(m.team2_player1)} &amp; ${nameOf(m.team2_player2)}`
+
+    // week_label is normally the date spelled out already, so printing both
+    // would say it twice. The date is only the fallback.
+    const when = m.week_label || new Date(m.played_on + 'T12:00:00')
+      .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+
+    modal.style.display = 'flex'
+    setTitle('Correct Score')
+    setScreen(`
+      <div id="c-alert" class="alert hidden"></div>
+      <div class="alert alert-info" style="margin-bottom:1rem;font-size:0.83rem;">
+        ${escapeHtml(when)}
+      </div>
+      <div class="admin-grid">
+        <div class="team-block">
+          <div class="team-block-title">${t1}</div>
+          <div class="set-scores-group">
+            <div><label style="font-size:0.75rem;color:var(--gray-600);">Set 1</label><select id="c-t1s1" class="form-input">${gamesOptions(m.team1_set1)}</select></div>
+            <div><label style="font-size:0.75rem;color:var(--gray-600);">Set 2</label><select id="c-t1s2" class="form-input">${gamesOptions(m.team1_set2)}</select></div>
+            <div><label style="font-size:0.75rem;color:var(--gray-600);">Set 3</label><select id="c-t1s3" class="form-input">${gamesOptions(m.team1_set3)}</select></div>
+          </div>
+        </div>
+        <div class="team-block">
+          <div class="team-block-title">${t2}</div>
+          <div class="set-scores-group">
+            <div><label style="font-size:0.75rem;color:var(--gray-600);">Set 1</label><select id="c-t2s1" class="form-input">${gamesOptions(m.team2_set1)}</select></div>
+            <div><label style="font-size:0.75rem;color:var(--gray-600);">Set 2</label><select id="c-t2s2" class="form-input">${gamesOptions(m.team2_set2)}</select></div>
+            <div><label style="font-size:0.75rem;color:var(--gray-600);">Set 3</label><select id="c-t2s3" class="form-input">${gamesOptions(m.team2_set3)}</select></div>
+          </div>
+        </div>
+      </div>
+      <div id="c-preview" class="alert alert-info hidden" style="margin-top:0.5rem;font-size:0.85rem;"></div>`,
+    `<button id="c-cancel" class="btn btn-secondary">Cancel</button>
+     <button id="c-save"   class="btn btn-primary">Save Correction</button>`)
+
+    const ids = ['c-t1s1','c-t1s2','c-t1s3','c-t2s1','c-t2s2','c-t2s3']
+    const read = () => [getNum('c-t1s1'), getNum('c-t1s2'), getNum('c-t1s3'),
+                        getNum('c-t2s1'), getNum('c-t2s2'), getNum('c-t2s3')]
+
+    function preview() {
+      const [a1,a2,a3,b1,b2,b3] = read()
+      const p = document.getElementById('c-preview')
+      if (a1===null||a2===null||b1===null||b2===null) { p.classList.add('hidden'); return }
+      const t1won = isWinner(a1,a2,a3,b1,b2,b3)
+      p.classList.remove('hidden')
+      p.innerHTML = `<strong>${t1}:</strong> ${fmt(matchScore(a1,a2,a3,b1,b2,b3))} ${t1won?'\u2713 WIN':'loss'}` +
+        ` &nbsp;|&nbsp; <strong>${t2}:</strong> ${fmt(matchScore(b1,b2,b3,a1,a2,a3))} ${!t1won?'\u2713 WIN':'loss'}`
+    }
+    ids.forEach(i => document.getElementById(i)?.addEventListener('change', preview))
+    preview()
+
+    document.getElementById('c-cancel').addEventListener('click', closeModal)
+    document.getElementById('c-save').addEventListener('click', async () => {
+      const alertEl = document.getElementById('c-alert')
+      const showErr = msg => { alertEl.textContent = msg
+        alertEl.className = 'alert alert-error'; alertEl.classList.remove('hidden') }
+
+      const [a1,a2,a3,b1,b2,b3] = read()
+      const problem = matchProblem([a1,a2,a3], [b1,b2,b3])
+      if (problem) return showErr(problem)
+
+      const btn = document.getElementById('c-save')
+      btn.disabled = true; btn.textContent = 'Saving\u2026'
+      const { data, error } = await supabase.from('matches').update({
+        team1_set1: a1, team1_set2: a2, team1_set3: a3,
+        team2_set1: b1, team2_set2: b2, team2_set3: b3
+      }).eq('id', id).select()
+      btn.disabled = false; btn.textContent = 'Save Correction'
+
+      // Surfaced verbatim: a missing UPDATE grant says "permission denied
+      // for table matches", and "something went wrong" would send whoever
+      // reads it hunting in the wrong place.
+      if (error) return showErr('Could not save: ' + error.message)
+      // RLS refuses by matching no rows rather than by raising, so an empty
+      // result is a silent "not allowed", not a success.
+      if (!data || !data.length) {
+        return showErr('Nothing was saved \u2014 the database refused the change. ' +
+                       'Check that you are still signed in as an admin.')
+      }
+
+      closeModal()
+      loadResults(_activeSeason, { refresh: true })
+    })
+  }
+
+  // One listener on the container, because the cards are redrawn on every
+  // season change and per-card handlers would go stale with them.
+  document.getElementById('results-container').addEventListener('click', event => {
+    const btn = event.target.closest('[data-correct]')
+    if (btn) openCorrectModal(btn.dataset.correct)
+  })
 
   // ── Season dropdown (derived from the matches cached by loadResults) ─
   function populateSeasonDropdown() {

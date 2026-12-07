@@ -18,6 +18,23 @@ let _cache = null   // { memberMap, matches } — matches ordered played_on desc
 let _showEnteredBy = false
 export function showEnteredBy(on) { _showEnteredBy = on }
 
+// Correcting a score is the admin's alone — the UPDATE policy on matches
+// is guarded by auth_is_admin(), so this flag only decides whether the
+// button is drawn. Someone who forges it still gets nothing from the
+// database.
+let _canCorrect = false
+export function showCorrectButtons(on) { _canCorrect = on }
+
+// A match whose result is already in but wrong. The button carries the id
+// and the six set scores, so the page can fill the form without going back
+// to the database for a row it already has.
+function correctButton(m) {
+  if (!_canCorrect) return ''
+  return `<div class="match-correct">
+    <button type="button" class="btn btn-sm btn-secondary" data-correct="${m.id}">Correct score</button>
+  </div>`
+}
+
 // A line under the card naming whoever typed the result in. Rows from
 // before the log have no name to show, so they get nothing rather than an
 // "unknown" that looks like a fault.
@@ -48,6 +65,20 @@ export function findMatch(on, who) {
     m.played_on === on &&
     (m.team1_player1 === who || m.team1_player2 === who ||
      m.team2_player1 === who || m.team2_player2 === who)) || null
+}
+
+/**
+ * A player's name from the cached member list. _members on the page itself
+ * is filtered to the current season, so it cannot name anyone in an older
+ * result; this map holds everybody.
+ */
+export function memberName(id) {
+  return (_cache && _cache.memberMap[id]) || '?'
+}
+
+/** One cached match by id, for the correct-score form. */
+export function matchById(id) {
+  return _cache ? _cache.matches.find(m => m.id === id) || null : null
 }
 
 /** Seasons present in the cached match data, newest first. */
@@ -151,6 +182,7 @@ export async function loadResults(season = CURRENT_SEASON, { refresh = false } =
             <div class="match-team-score">Match score: ${fmt(right.score)}</div>
           </div>
           ${enteredByLine(m)}
+          ${correctButton(m)}
         </div>
       `
     }
