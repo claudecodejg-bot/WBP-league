@@ -4525,15 +4525,23 @@ footer {
   z-index: 2;
   pointer-events: none;
   background: linear-gradient(180deg,
-    rgba(10,12,11,0.56) 0%, rgba(10,12,11,0.66) 35%, rgba(10,12,11,0.74) 100%);
+    rgba(10,12,11,0.34) 0%, rgba(10,12,11,0.42) 35%, rgba(10,12,11,0.52) 100%);
 }
+/* The banner's photographs sit at 0.86 because they are texture behind a
+   title. This one is the match being written about, so it runs at full
+   strength and the words work harder to stay legible on top of it. */
+.writeup .hero-img.is-on { opacity: 1; }
 /* Not `> *`: that matches the photo layer too, and at equal specificity
    coming later it would put it back in flow and show no photograph. */
 .writeup > :not(.hero-img) { position: relative; z-index: 3; }
 
 .writeup-inner {
   padding: 1.5rem 1.4rem 1.6rem;
-  text-shadow: 0 1px 6px rgba(0,0,0,0.8);
+  /* Two shadows, not one: a tight dark edge so each letter keeps its shape
+     against the mesh of the cage, and a wide soft pool so the paragraph as
+     a whole sits off the photograph. This is what pays for the lighter
+     scrim above. */
+  text-shadow: 0 1px 2px rgba(0,0,0,0.95), 0 2px 14px rgba(0,0,0,0.85);
   /* A measure, centred. Run full width on a desktop and the paragraphs
      reach 120 characters, where the eye loses the line coming back. */
   max-width: 44rem;
