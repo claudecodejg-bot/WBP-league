@@ -4506,6 +4506,11 @@ footer {
    and flat rather than a spotlight, because this panel carries seven
    paragraphs of body text rather than a title and a line, and a vignette
    that fades out at the edges cannot hold a read that long.
+
+   What is behind the words is the league's own rotating set, the same
+   photographs the banner uses, and they are texture. The picture of the
+   night itself is printed below the words at full strength, because a
+   photograph worth looking at should not be something you read through.
    ============================================= */
 .writeup {
   position: relative;
@@ -4525,12 +4530,8 @@ footer {
   z-index: 2;
   pointer-events: none;
   background: linear-gradient(180deg,
-    rgba(10,12,11,0.34) 0%, rgba(10,12,11,0.42) 35%, rgba(10,12,11,0.52) 100%);
+    rgba(10,12,11,0.62) 0%, rgba(10,12,11,0.68) 35%, rgba(10,12,11,0.74) 100%);
 }
-/* The banner's photographs sit at 0.86 because they are texture behind a
-   title. This one is the match being written about, so it runs at full
-   strength and the words work harder to stay legible on top of it. */
-.writeup .hero-img.is-on { opacity: 1; }
 /* Not `> *`: that matches the photo layer too, and at equal specificity
    coming later it would put it back in flow and show no photograph. */
 .writeup > :not(.hero-img) { position: relative; z-index: 3; }
@@ -4569,6 +4570,24 @@ footer {
   color: rgba(255,255,255,0.94);
 }
 .writeup-body:last-of-type { margin-bottom: 0; }
+.writeup-figure {
+  margin: 1.35rem 0 0;
+}
+.writeup-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 6px 22px rgba(0,0,0,0.5);
+}
+.writeup-caption {
+  margin: 0.6rem 0 0;
+  font-size: 0.82rem;
+  font-style: italic;
+  line-height: 1.45;
+  text-align: center;
+  color: rgba(255,255,255,0.85);
+}
 .writeup-footer {
   margin: 1rem 0 0;
   font-size: 0.85rem;

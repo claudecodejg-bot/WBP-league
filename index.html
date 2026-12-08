@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=185b1a86">
+  <link rel="stylesheet" href="css/style.css?v=11894f64">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -181,9 +181,9 @@
 <script type="module">
   import { initNav, getCurrentMember } from './js/auth.js?v=81b26575'
   import { supabase, escapeHtml as esc } from './js/supabase-client.js?v=2d21059e'
-  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, BREAKING_NEWS, HOLIDAY_BANNER, WEEKLY_WRITEUP } from './js/config.js?v=1b1b1848'
-  import { computeCurrentSeasonStats, isWinner, fmt, winnerFirst } from './js/scoring.js?v=70846080'
-  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=7ec967b9'
+  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, BREAKING_NEWS, HOLIDAY_BANNER, WEEKLY_WRITEUP } from './js/config.js?v=037c971e'
+  import { computeCurrentSeasonStats, isWinner, fmt, winnerFirst } from './js/scoring.js?v=caaa907b'
+  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=c2897c52'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   initNav('home')
 
@@ -366,10 +366,11 @@
     return w
   }
 
-  // The photograph goes behind the words through startHero, the same way the
-  // banner's do -- one photo, so it holds still rather than rotating -- which
-  // means it inherits the fade-in, the failure behaviour and the .hero-img
-  // rules instead of growing a second copy of them.
+  // Behind the words, the league's own photographs rotate exactly as they do
+  // in the banner: startHero with no list of its own gets the full set. The
+  // night's picture is NOT the backdrop -- it is printed below the words at
+  // full strength, where it can actually be looked at, with its caption
+  // under it.
   function renderWriteup() {
     const el = document.getElementById('writeup-container')
     const w  = writeupLive()
@@ -381,22 +382,20 @@
           ${w.kicker ? `<div class="writeup-kicker">${esc(w.kicker)}</div>` : ''}
           ${w.title  ? `<h2 class="writeup-title">${esc(w.title)}</h2>` : ''}
           ${(w.body || []).map(t => `<p class="writeup-body">${esc(t)}</p>`).join('')}
+          ${w.photo?.src ? `
+            <figure class="writeup-figure">
+              <img class="writeup-photo" src="${esc(w.photo.src)}"
+                   alt="${esc(w.photo.alt || '')}"
+                   width="${Number(w.photo.width) || 1400}"
+                   height="${Number(w.photo.height) || 646}"
+                   loading="lazy" decoding="async">
+              ${w.photo.caption ? `<figcaption class="writeup-caption">${esc(w.photo.caption)}</figcaption>` : ''}
+            </figure>` : ''}
           ${w.footer ? `<p class="writeup-footer">${esc(w.footer)}</p>` : ''}
         </div>
       </section>`
 
-    // Unlike the banner's rotating photographs, this one is the thing being
-    // written about, so it is described rather than hidden: startHero marks
-    // its layers decorative, and that is undone here.
-    if (w.photo?.src) {
-      startHero(el.querySelector('.writeup'), [w.photo])
-      const layer = el.querySelector('.writeup .hero-img.is-on')
-      if (layer && w.alt) {
-        layer.removeAttribute('aria-hidden')
-        layer.setAttribute('role', 'img')
-        layer.setAttribute('aria-label', w.alt)
-      }
-    }
+    startHero(el.querySelector('.writeup'))
   }
 
   // The pairings and the availability nudge are two answers to the same

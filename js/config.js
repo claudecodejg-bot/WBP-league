@@ -92,12 +92,23 @@ export const BREAKING_NEWS = null
 // `body` is an array of paragraphs; `until` is the last day it shows,
 // inclusive, in the viewer's own timezone. Everything is escaped before it
 // is written, so no HTML — plain text, apostrophes and quotes included.
+//
+// `photo` is a picture of the night, printed below the words at full
+// strength with its caption under it. It is not the panel's background:
+// behind the words the league's own photographs rotate, the same set and
+// the same way as the banner at the top of the page. A photograph worth
+// looking at should not be read through.
 export const WEEKLY_WRITEUP = {
   until:   '2026-12-13',
   kicker:  'From the Clubhouse',
   title:   'Monday, December 7',
-  photo:   { src: 'banners/night-2026-12-07.jpg', position: 'center 48%' },
-  alt:     'A night match under the lights at Wee Burn, four players at the net.',
+  photo: {
+    src:     'banners/night-2026-12-07.jpg',
+    width:   1400,
+    height:  646,
+    alt:     'A night match under the lights at Wee Burn: two players at the net, two back on the baseline.',
+    caption: 'Adams and Napolitano battling McGurren and Rayhill'
+  },
   body: [
     `There was a little banter at Vinny's last night asking for a periodic write-up. Well, last night was a prime opportunity to highlight a fantastic night of paddle.`,
 
