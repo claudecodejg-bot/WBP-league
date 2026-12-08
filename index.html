@@ -109,6 +109,11 @@
        null and this fills with nothing. -->
   <div id="breaking-container"></div>
 
+  <!-- Shortcuts to the Results page. Their own row, above the courts: they
+       used to be drawn inside the night's card, which meant every way that
+       card can come down took them with it. -->
+  <div id="home-actions"></div>
+
   <!-- Next match night's courts (filled by JS; hidden when none scheduled) -->
   <div id="upcoming-container"></div>
 
@@ -182,6 +187,8 @@
   // rest of the page loads alongside it.
   const _memberReady = getCurrentMember().catch(() => null)
   _memberReady.then(member => {
+    _homeMember = member || null
+    paintActions()
     if (!member) return
     document.getElementById('home-add-result')?.classList.remove('hidden')
   })
@@ -364,6 +371,39 @@
     el.innerHTML = (_scheduleUp || !_nudgeHtml) ? '' : _nudgeHtml
   }
 
+  // ── The shortcut row ──────────────────────────────────────
+  // Adding a score and recording Vinny's are not passengers on the night's
+  // card. They used to be drawn inside it, so every way that card comes
+  // down -- a night with all its results in, a night more than a week old,
+  // a schedule that fails to load -- took the buttons with it, at exactly
+  // the moment somebody reaches for them: to fix a score, or to put last
+  // night's bar in. They are painted here instead, from whatever is known,
+  // and nothing about the schedule can take them away.
+  //
+  // "Place your bets!" is the other way round. It IS about the night, and
+  // pointing at a board that has shut would be a lie, so it stays
+  // conditional and the night's loader is what turns it on.
+  let _homeMember = null     // the signed-in member, once we know
+  let _bettable   = false    // ...and whether there is an open board to point at
+
+  function paintActions() {
+    const el = document.getElementById('home-actions')
+    if (!el) return
+    const parts = [
+      _bettable ? `<a class="upcoming-bets" href="picks.html">
+          <span class="upcoming-bets-dot" aria-hidden="true"></span>
+          Place your bets!
+        </a>` : '',
+      _homeMember ? `<a class="upcoming-scores" href="results.html?add=1">
+          + Add Scores
+        </a>` : '',
+      _homeMember ? `<a class="upcoming-vinnys" href="results.html?vinnys=1">
+          &#127867; Vinny&rsquo;s
+        </a>` : ''
+    ].filter(Boolean)
+    el.innerHTML = parts.length ? `<div class="upcoming-actions">${parts.join('')}</div>` : ''
+  }
+
   // Wrapper so that EVERY way out of renderUpcoming -- and there are six,
   // most of them early returns -- still ends with the nudge being decided.
   // A schedule that fails to load must not leave the nudge hidden for good.
@@ -430,33 +470,15 @@
     // Once a night is played and waiting on scores its courts are shut,
     // and "Place your bets!" over a closed board is just a lie with an
     // exclamation mark.
-    const bettable = pill !== 'Awaiting Results'
-
-    // Scores go in from the courts around 9pm, so the shortcut belongs on the
-    // night itself as well as on a night still waiting — but never on a night
-    // that has not been played, where there is nothing to put in yet.
-    const scoreable = data.played_on <= today && !!(await _memberReady)
-
-    const actions = [
-      bettable ? `<a class="upcoming-bets" href="picks.html">
-          <span class="upcoming-bets-dot" aria-hidden="true"></span>
-          Place your bets!
-        </a>` : '',
-      scoreable ? `<a class="upcoming-scores" href="results.html?add=1">
-          + Add Scores
-        </a>` : '',
-      scoreable ? `<a class="upcoming-vinnys" href="results.html?vinnys=1">
-          &#127867; Vinny&rsquo;s
-        </a>` : ''
-    ].filter(Boolean).join('')
+    _bettable = pill !== 'Awaiting Results'
+    paintActions()
 
     let html = `
       <div class="upcoming-section">
         <div class="upcoming-header">
           <span class="upcoming-pill">${esc(pill)}</span>
           <span class="upcoming-title">${esc(data.week_label || '')}</span>
-        </div>
-        ${actions ? `<div class="upcoming-actions">${actions}</div>` : ''}`
+        </div>`
 
     courts.forEach((court, i) => {
       const [p1 = '?', p2 = '?'] = court.team1 || []
