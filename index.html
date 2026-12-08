@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=962ee583">
+  <link rel="stylesheet" href="css/style.css?v=f99c3c59">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -101,6 +101,11 @@
        the recap is what somebody reads first. -->
   <div id="avail-nudge"></div>
 
+  <!-- This week's hand-written account of a match night, on a photograph
+       of it. Driven by WEEKLY_WRITEUP in js/config.js; set that to null,
+       or let its `until` pass, and this fills with nothing. -->
+  <div id="writeup-container"></div>
+
   <!-- Seasonal. Driven by HOLIDAY_BANNER in js/config.js; set that to
        null and this fills with nothing. -->
   <div id="holiday-container"></div>
@@ -176,9 +181,9 @@
 <script type="module">
   import { initNav, getCurrentMember } from './js/auth.js?v=81b26575'
   import { supabase, escapeHtml as esc } from './js/supabase-client.js?v=2d21059e'
-  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, BREAKING_NEWS, HOLIDAY_BANNER } from './js/config.js?v=c36fd21e'
-  import { computeCurrentSeasonStats, isWinner, fmt, winnerFirst } from './js/scoring.js?v=8bb17422'
-  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=6a8d87ff'
+  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, BREAKING_NEWS, HOLIDAY_BANNER, WEEKLY_WRITEUP } from './js/config.js?v=357119b5'
+  import { computeCurrentSeasonStats, isWinner, fmt, winnerFirst } from './js/scoring.js?v=45df6557'
+  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=7d5851eb'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   initNav('home')
 
@@ -348,6 +353,50 @@
           ${n.footer ? `<p class="breaking-footer">${esc(n.footer)}</p>` : ''}
         </div>
       </section>`
+  }
+
+  // ── This week's write-up ────────────────────────────────────
+  // One source of truth for "is a written account up right now", because two
+  // things turn on it: this panel, and the banner's generated recap, which
+  // stands down while a man's own words are on the page.
+  function writeupLive() {
+    const w = WEEKLY_WRITEUP
+    if (!w) return null
+    if (w.until && localDate() > w.until) return null
+    return w
+  }
+
+  // The photograph goes behind the words through startHero, the same way the
+  // banner's do -- one photo, so it holds still rather than rotating -- which
+  // means it inherits the fade-in, the failure behaviour and the .hero-img
+  // rules instead of growing a second copy of them.
+  function renderWriteup() {
+    const el = document.getElementById('writeup-container')
+    const w  = writeupLive()
+    if (!el || !w) return
+
+    el.innerHTML = `
+      <section class="writeup">
+        <div class="writeup-inner">
+          ${w.kicker ? `<div class="writeup-kicker">${esc(w.kicker)}</div>` : ''}
+          ${w.title  ? `<h2 class="writeup-title">${esc(w.title)}</h2>` : ''}
+          ${(w.body || []).map(t => `<p class="writeup-body">${esc(t)}</p>`).join('')}
+          ${w.footer ? `<p class="writeup-footer">${esc(w.footer)}</p>` : ''}
+        </div>
+      </section>`
+
+    // Unlike the banner's rotating photographs, this one is the thing being
+    // written about, so it is described rather than hidden: startHero marks
+    // its layers decorative, and that is undone here.
+    if (w.photo?.src) {
+      startHero(el.querySelector('.writeup'), [w.photo])
+      const layer = el.querySelector('.writeup .hero-img.is-on')
+      if (layer && w.alt) {
+        layer.removeAttribute('aria-hidden')
+        layer.setAttribute('role', 'img')
+        layer.setAttribute('aria-label', w.alt)
+      }
+    }
   }
 
   // The pairings and the availability nudge are two answers to the same
@@ -586,7 +635,7 @@
         <h1 class="season-welcome-title">The <span>${seasonLabel}</span> Season</h1>
         <p class="season-welcome-sub">${esc(lastWeek || '')} &mdash; ${current.length} match${current.length !== 1 ? 'es' : ''} played across ${weeks.length} week${weeks.length !== 1 ? 's' : ''}</p>
         <div class="season-welcome-body">
-          ${summary ? `<p>${summary}</p>` : ''}
+          ${summary && !writeupLive() ? `<p>${summary}</p>` : ''}
           ${leader ? `
           <p><strong>${esc(leader.name)}</strong> leads with a rating of ${fmt(leader.seasonAvg)}${
             table[1] ? `, with <strong>${esc(table[1].name)}</strong> next at ${fmt(table[1].seasonAvg)}` : ''}.
@@ -806,6 +855,7 @@
 
   renderHoliday()
   renderBreaking()
+  renderWriteup()
   loadUpcoming()
   loadSeasonState()
 </script>

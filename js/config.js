@@ -77,6 +77,44 @@ export const MIN_SEED_MATCHES = 4
 // sign-off. Everything is escaped before it is written, so no HTML.
 export const BREAKING_NEWS = null
 
+// ── This week's write-up ─────────────────────────────────────────
+// A hand-written account of a match night, on a photograph of it, standing
+// in for the home page's own recap of the night. One-off by design: while
+// this is here the banner's "X beat Y 6-4, 6-3" summary is suppressed, and
+// the day `until` passes BOTH this panel and that suppression end on their
+// own, with nobody having to remember. The written word and the generated
+// one saying the same thing twice on one page is the failure mode.
+//
+// To take it down early, or to go back to the generated recap: set this to
+// null. The photograph in banners/ and the .writeup rules in css/style.css
+// can then be deleted at leisure, or left for the next one.
+//
+// `body` is an array of paragraphs; `until` is the last day it shows,
+// inclusive, in the viewer's own timezone. Everything is escaped before it
+// is written, so no HTML — plain text, apostrophes and quotes included.
+export const WEEKLY_WRITEUP = {
+  until:   '2026-12-13',
+  kicker:  'From the Clubhouse',
+  title:   'Monday, December 7',
+  photo:   { src: 'banners/night-2026-12-07.jpg', position: 'center 48%' },
+  alt:     'A night match under the lights at Wee Burn, four players at the net.',
+  body: [
+    `There was a little banter at Vinny's last night asking for a periodic write-up. Well, last night was a prime opportunity to highlight a fantastic night of paddle.`,
+
+    `Starting on my court — Jay and I came out rolling and confident, only to be met by the immovable force of Luecke and Ridder. Ridder was solid all around, as usual, and Luecke played some of the best paddle I have seen him play. The highlight was him ripping three consecutive two-handed backhands right up the middle, winning the point on the third. It was impressive. They were victorious 6-4, 6-4.`,
+
+    `The other two courts gave us the yin and the yang: one of the shortest matches of the night and one of the longest. We came off around 8:20 and Court 1 was still going, Adams and Napolitano battling McGurren and Rayhill. It was so tense in the third set that from the Wee Burn clubhouse it almost looked like they were playing in slow motion, every shot placed with that much care to close the match out.`,
+
+    `Dom and Benny found themselves at 5-3 in the third, and Benny promptly went down love-40 — then went supercharged, firing off his super spin serves to bring it back to deuce and win the match 6-3 in the third. Rumor has it Ben was on some sort of performance enhancing drug, his game was that on fire. Although there were allegations of hallucinating: he claimed Rayhill hit the ball twice on a winner down the middle, when in reality it was a classic Adams ginzu that shot at Brian's racquet and he was still able to get it down the middle. Everybody was wondering what Benny was on. On fire is all that was.`,
+
+    `Finally, over on Court 2, Brown and Rockman faced off against Walsh and Dolan. It was the shortest match of the night — they had all retired to the clubhouse by about 7:45, leaving the rest of us wondering what kind of carnage had ensued out there. Let's just say there were some displays of dominance, and Devo set the pace.`,
+
+    `You would think Dolan would be the one setting Devo straight on strategy, but it turns out it was Devo setting Dolan straight, with the following: "Dolan, none of this spinny shots or slice trick shots! I want solid paddle out of you. If you try one of those trick cutters, I'm driving the next four consecutive balls I get!" Supposedly it worked. Dolan even admitted that on a couple of shots he was tempted to go for the trick cutters and just went solid down the middle instead — which proved the winning strategy, as the two took it 6-4, 6-3.`,
+
+    `Great night of paddle, followed up by an excellent evening at Vinny's. Next week is looking promising: we currently have 13 available with two still unaccounted for. Maybe this is the week we get to four courts. Let's make it happen.`
+  ]
+}
+
 // ── Holiday banner ──────────────────────────────────────────────────────
 // A seasonal image across the top of the home page, directly under the
 // season panel. Same deal as BREAKING_NEWS above: it goes up and comes

@@ -4496,6 +4496,85 @@ footer {
 }
 
 /* =============================================
+   This week's write-up — TEMPORARY
+   Driven by WEEKLY_WRITEUP in js/config.js. Setting that to null, or
+   letting its `until` pass, removes the panel; these rules can then be
+   deleted at leisure, or left in place for the next one.
+
+   Built on the same bones as .season-welcome: a photograph behind, a
+   scrim over it, the words lifted above both. The scrim is heavier here
+   and flat rather than a spotlight, because this panel carries seven
+   paragraphs of body text rather than a title and a line, and a vignette
+   that fades out at the edges cannot hold a read that long.
+   ============================================= */
+.writeup {
+  position: relative;
+  overflow: hidden;
+  /* What it looks like before the photograph arrives, and for good if
+     hero.js never loads: a finished panel in its own right. */
+  background: linear-gradient(135deg, #16211b 0%, #1d2b23 55%, #2b2b2b 100%);
+  color: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  margin: 0 0 1.25rem;
+}
+.writeup::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+    rgba(10,12,11,0.56) 0%, rgba(10,12,11,0.66) 35%, rgba(10,12,11,0.74) 100%);
+}
+/* Not `> *`: that matches the photo layer too, and at equal specificity
+   coming later it would put it back in flow and show no photograph. */
+.writeup > :not(.hero-img) { position: relative; z-index: 3; }
+
+.writeup-inner {
+  padding: 1.5rem 1.4rem 1.6rem;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.8);
+  /* A measure, centred. Run full width on a desktop and the paragraphs
+     reach 120 characters, where the eye loses the line coming back. */
+  max-width: 44rem;
+  margin: 0 auto;
+}
+.writeup-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.45rem;
+}
+.writeup-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 0 0 0.9rem;
+  color: #fff;
+}
+.writeup-body {
+  font-size: 0.95rem;
+  line-height: 1.65;
+  margin: 0 0 0.9rem;
+  color: rgba(255,255,255,0.94);
+}
+.writeup-body:last-of-type { margin-bottom: 0; }
+.writeup-footer {
+  margin: 1rem 0 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: rgba(255,255,255,0.75);
+}
+
+@media (max-width: 640px) {
+  .writeup-inner { padding: 1.2rem 1.05rem 1.3rem; }
+  .writeup-title { font-size: 1.25rem; }
+  .writeup-body  { font-size: 0.92rem; line-height: 1.6; }
+}
+
+/* =============================================
    Breaking news — TEMPORARY
    Driven by BREAKING_NEWS in js/config.js. Setting that to null removes
    the panel; these rules can then be deleted at leisure.
