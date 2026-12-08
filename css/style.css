@@ -634,11 +634,21 @@ main.main-wide {
 }
 
 /* Admin availability grid */
+/* The admin grid carries a column per week, and the availability window
+   runs to fourteen of them. It scrolls sideways in its own box rather than
+   crushing the columns or widening the page. */
+.avail-grid-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 .avail-grid {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.875rem;
 }
+/* Enough room that a week column is readable; below this the box scrolls. */
+.avail-grid-scroll .avail-grid { min-width: 46rem; }
+.avail-grid th { white-space: nowrap; }
 .avail-grid th {
   background: var(--green-dark);
   color: var(--white);

@@ -2,7 +2,7 @@
 //  Scoring calculations — shared across pages
 // =============================================
 
-import { MIN_SEED_MATCHES } from './config.js?v=037c971e'
+import { MIN_SEED_MATCHES } from './config.js?v=744ad829'
 
 /**
  * Determines if team1 won based on head-to-head set comparison.

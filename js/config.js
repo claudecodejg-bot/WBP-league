@@ -24,7 +24,7 @@ export const SEASON_END = new Date('2027-03-29T23:59:59')
 // weeks ahead. Extend AVAILABILITY_END when you want the next block of
 // weeks to open up.
 export const AVAILABILITY_START = '2026-10-12'
-export const AVAILABILITY_END   = '2026-12-28'   // last Monday of the year
+export const AVAILABILITY_END   = '2027-03-15'   // opened to mid-March, 8 Dec 2026
 
 // The hour on match night when tonight stops being a night to put your name
 // down for. Matches start at 7; by 8 the courts are settled and whoever is

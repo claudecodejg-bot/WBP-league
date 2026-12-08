@@ -3,8 +3,8 @@
 // =============================================
 
 import { supabase, escapeHtml } from './supabase-client.js?v=2d21059e'
-import { CURRENT_SEASON } from './config.js?v=037c971e'
-import { upcomingWeeks, isUnofficialWeek } from './season-weeks.js?v=698a846c'
+import { CURRENT_SEASON } from './config.js?v=744ad829'
+import { upcomingWeeks, isUnofficialWeek } from './season-weeks.js?v=e2c54d21'
 
 /**
  * Returns the Monday of the week containing `date`.
@@ -404,7 +404,11 @@ export async function loadAdminAvailability(container) {
     availMap[`${a.member_id}_${a.week_start}`] = a
   }
 
+  // A column per week. At three weeks the table fitted; at fourteen it does
+  // not, so it scrolls sideways inside its own box rather than crushing
+  // every column or pushing the whole page wider than the screen.
   let html = `
+    <div class="avail-grid-scroll">
     <table class="avail-grid">
       <thead>
         <tr>
@@ -438,6 +442,7 @@ export async function loadAdminAvailability(container) {
   }
 
   html += `</tbody></table>
+    </div>
     <div style="margin-top:1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
       <button class="btn btn-primary" id="admin-avail-save">Save Changes</button>
       <span id="admin-avail-status" class="alert hidden" style="margin:0;padding:0.35rem 0.75rem;"></span>

@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=11894f64">
+  <link rel="stylesheet" href="css/style.css?v=5fde63aa">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -92,7 +92,7 @@
       <div class="countdown-row" id="countdown-row"></div>
 
       <a href="availability.html" class="welcome-cta">Set Your Availability &rarr;</a>
-      <div class="welcome-cta-note">Mondays are now open through the end of December &mdash; let us know which nights you can play.</div>
+      <div class="welcome-cta-note" id="avail-window-note">Mondays are now open &mdash; let us know which nights you can play.</div>
     </div>
   </section>
 
@@ -181,9 +181,9 @@
 <script type="module">
   import { initNav, getCurrentMember } from './js/auth.js?v=81b26575'
   import { supabase, escapeHtml as esc } from './js/supabase-client.js?v=2d21059e'
-  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, BREAKING_NEWS, HOLIDAY_BANNER, WEEKLY_WRITEUP } from './js/config.js?v=037c971e'
-  import { computeCurrentSeasonStats, isWinner, fmt, winnerFirst } from './js/scoring.js?v=caaa907b'
-  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=c2897c52'
+  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, BREAKING_NEWS, HOLIDAY_BANNER, WEEKLY_WRITEUP, AVAILABILITY_END } from './js/config.js?v=744ad829'
+  import { computeCurrentSeasonStats, isWinner, fmt, winnerFirst } from './js/scoring.js?v=acd60369'
+  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=cd44f121'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   initNav('home')
 
@@ -197,6 +197,25 @@
     if (!member) return
     document.getElementById('home-add-result')?.classList.remove('hidden')
   })
+
+  // How far ahead the availability form is currently collecting, in words.
+  // Read from config rather than typed into the copy: the window moves every
+  // few months, and a sentence that says "through the end of December" over
+  // a form offering March is the kind of thing nobody notices for weeks.
+  function availabilityThrough() {
+    return new Date(AVAILABILITY_END + 'T12:00:00')
+      .toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  }
+
+  // The static note in the markup is the pre-JS fallback and says only that
+  // Mondays are open; the date is filled in here once config has loaded.
+  {
+    const note = document.getElementById('avail-window-note')
+    if (note) {
+      note.textContent =
+        `Mondays are now open through ${availabilityThrough()} — let us know which nights you can play.`
+    }
+  }
 
   /**
    * The banner's copy, swapped in place. It writes to the inner div
@@ -611,7 +630,7 @@
         <p>First results land here as soon as they are entered.</p>
       </div>
       <a href="availability.html" class="btn btn-primary season-welcome-cta">Set Your Availability &rarr;</a>
-      <p class="season-welcome-foot">Mondays are open through the end of December &mdash;
+      <p class="season-welcome-foot">Mondays are open through ${availabilityThrough()} &mdash;
         <a class="welcome-inline-link" href="availability.html">let us know which nights you can play</a>.</p>`)
   }
 
