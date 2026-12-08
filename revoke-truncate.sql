@@ -19,6 +19,12 @@
 --  because it costs nothing and does not depend on PostgREST never
 --  gaining the feature.
 --
+--  On VIEWS the three privileges are close to meaningless -- Postgres
+--  refuses TRUNCATE on a view whatever the grant says, and a foreign key
+--  cannot reference one, so only TRIGGER means anything, and creating a
+--  trigger needs DDL that PostgREST does not expose. They are revoked
+--  anyway, because the tidy state is the one you can verify.
+--
 --  This revokes ONLY those three privileges. SELECT, INSERT, UPDATE and
 --  DELETE are left exactly as they are on every table, so no policy, no
 --  page and no RPC changes behaviour. That is deliberate: `revoke all`
@@ -34,22 +40,38 @@ begin;
 -- has tables the repo never creates (matches, members, availability,
 -- scheduled_matches, vinnys, member_seasons, reminder_log all predate it
 -- or were made in the dashboard), and a list is a thing to forget.
+--
+-- pg_class, not pg_tables. The first run of this file used pg_tables and
+-- left every view behind -- GRANT ALL hands a view the same seven table
+-- privileges, and information_schema.role_table_grants reports views, so
+-- the verify query below came back with v_court_results, v_pick_results
+-- and the three settle views still listed. Nothing was actually exposed
+-- by that (see the note at the top), but a verify that cannot reach zero
+-- is a verify nobody reads twice.
+--
+--   r = table, p = partitioned table, v = view,
+--   m = materialized view, f = foreign table
 do $$
 declare
   r record;
 begin
   for r in
-    select tablename from pg_tables where schemaname = 'public'
+    select c.relname
+      from pg_class c
+      join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public'
+       and c.relkind in ('r', 'p', 'v', 'm', 'f')
   loop
     execute format(
       'revoke truncate, references, trigger on public.%I from anon, authenticated',
-      r.tablename);
+      r.relname);
   end loop;
 end $$;
 
--- And so a table made tomorrow doesn't arrive holding it again. This
--- applies to tables created by the role running this statement, which in
--- the SQL editor is the same role the dashboard creates tables as.
+-- And so a table made tomorrow doesn't arrive holding it again. "TABLES"
+-- here covers views too. This applies to objects created by the role
+-- running this statement, which in the SQL editor is the same role the
+-- dashboard creates tables as.
 alter default privileges in schema public
   revoke truncate, references, trigger on tables from anon, authenticated;
 
