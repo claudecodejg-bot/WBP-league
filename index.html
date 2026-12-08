@@ -420,32 +420,38 @@
   }
 
   // ── The shortcut row ──────────────────────────────────────
-  // Adding a score and recording Vinny's are not passengers on the night's
-  // card. They used to be drawn inside it, so every way that card comes
-  // down -- a night with all its results in, a night more than a week old,
-  // a schedule that fails to load -- took the buttons with it, at exactly
-  // the moment somebody reaches for them: to fix a score, or to put last
-  // night's bar in. They are painted here instead, from whatever is known,
-  // and nothing about the schedule can take them away.
+  // Three shortcuts over the night's card, each with its own condition.
   //
-  // "Place your bets!" is the other way round. It IS about the night, and
-  // pointing at a board that has shut would be a lie, so it stays
-  // conditional and the night's loader is what turns it on.
+  // Add Scores and Vinny's follow ONE rule: a scheduled night exists and
+  // its results are not all in. That covers the night itself and the
+  // morning after, while there is still a score to put in or a bar to
+  // record -- and it clears the row from the Tuesday the last score lands
+  // until the week's pairings go up again, where neither button has
+  // anything to do and the two are just furniture.
+  //
+  // The permanent way in has not gone anywhere: "Add a Result" sits in the
+  // quick-nav grid below for anyone signed in, whatever the week is doing.
+  // That is the one to reach for to fix a score out of season.
+  //
+  // "Place your bets!" is narrower still -- a board that has shut is not
+  // worth an exclamation mark -- so it also needs the night unplayed.
   let _homeMember = null     // the signed-in member, once we know
-  let _bettable   = false    // ...and whether there is an open board to point at
+  let _scoreable  = false    // ...a night with scores still to go in
+  let _bettable   = false    // ...and an open board to point at
 
   function paintActions() {
     const el = document.getElementById('home-actions')
     if (!el) return
+    const canScore = _homeMember && _scoreable
     const parts = [
       _bettable ? `<a class="upcoming-bets" href="picks.html">
           <span class="upcoming-bets-dot" aria-hidden="true"></span>
           Place your bets!
         </a>` : '',
-      _homeMember ? `<a class="upcoming-scores" href="results.html?add=1">
+      canScore ? `<a class="upcoming-scores" href="results.html?add=1">
           + Add Scores
         </a>` : '',
-      _homeMember ? `<a class="upcoming-vinnys" href="results.html?vinnys=1">
+      canScore ? `<a class="upcoming-vinnys" href="results.html?vinnys=1">
           &#127867; Vinny&rsquo;s
         </a>` : ''
     ].filter(Boolean)
@@ -518,7 +524,11 @@
     // Once a night is played and waiting on scores its courts are shut,
     // and "Place your bets!" over a closed board is just a lie with an
     // exclamation mark.
-    _bettable = pill !== 'Awaiting Results'
+    // Reached only once a schedule is up AND its results are not all in:
+    // every way out above this line leaves both flags false, which is what
+    // clears the row on the Tuesday after the last score goes in.
+    _scoreable = true
+    _bettable  = pill !== 'Awaiting Results'
     paintActions()
 
     let html = `
