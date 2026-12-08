@@ -6,7 +6,7 @@
 // collected responses for, it finds nobody available and produces an empty
 // schedule.
 
-import { AVAILABILITY_START, AVAILABILITY_END, UNOFFICIAL_WEEKS, AVAILABILITY_CUTOFF_HOUR } from './config.js?v=744ad829'
+import { AVAILABILITY_START, AVAILABILITY_END, UNOFFICIAL_WEEKS, AVAILABILITY_CUTOFF_HOUR } from './config.js?v=9754fcfe'
 
 /** Formats a Date as YYYY-MM-DD (local date, not UTC). */
 export function toISODate(date) {

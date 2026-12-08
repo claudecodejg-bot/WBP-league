@@ -4598,6 +4598,22 @@ footer {
   text-align: center;
   color: rgba(255,255,255,0.85);
 }
+/* Through to the archive, from the one on the front page. */
+.writeup-more {
+  margin: 1.2rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(255,255,255,0.16);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.writeup-more a { color: var(--accent); text-decoration: none; }
+.writeup-more a:hover { color: var(--white); text-decoration: underline; }
+
+/* On the archive page they stack, so they need air between them. */
+#writeups-container .writeup + .writeup { margin-top: 1.6rem; }
+
 .writeup-footer {
   margin: 1rem 0 0;
   font-size: 0.85rem;

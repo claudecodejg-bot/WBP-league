@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=5fde63aa">
+  <link rel="stylesheet" href="css/style.css?v=d7d3d187">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -101,9 +101,9 @@
        the recap is what somebody reads first. -->
   <div id="avail-nudge"></div>
 
-  <!-- This week's hand-written account of a match night, on a photograph
-       of it. Driven by WEEKLY_WRITEUP in js/config.js; set that to null,
-       or let its `until` pass, and this fills with nothing. -->
+  <!-- Whichever hand-written account of a match night is still current.
+       Comes from writeups/writeups-data.js; the rest are on writeups.html.
+       Empty when the next week's pairings are up. -->
   <div id="writeup-container"></div>
 
   <!-- Seasonal. Driven by HOLIDAY_BANNER in js/config.js; set that to
@@ -165,6 +165,11 @@
       <div class="home-nav-title">Players</div>
       <div class="home-nav-desc">Individual stats &amp; history</div>
     </a>
+    <a href="writeups.html" class="home-nav-card home-nav-card-wide">
+      <div class="home-nav-icon">&#128221;</div>
+      <div class="home-nav-title">Write-ups</div>
+      <div class="home-nav-desc">Nights as they were told</div>
+    </a>
     <!-- Unhidden by JS once we know somebody is signed in: a shortcut to a
          sign-in-only button is no use to a visitor. -->
     <a href="results.html?add=1" id="home-add-result" class="home-nav-card home-nav-card-wide hidden">
@@ -181,10 +186,11 @@
 <script type="module">
   import { initNav, getCurrentMember } from './js/auth.js?v=81b26575'
   import { supabase, escapeHtml as esc } from './js/supabase-client.js?v=2d21059e'
-  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, BREAKING_NEWS, HOLIDAY_BANNER, WEEKLY_WRITEUP, AVAILABILITY_END } from './js/config.js?v=744ad829'
-  import { computeCurrentSeasonStats, isWinner, fmt, winnerFirst } from './js/scoring.js?v=acd60369'
-  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=cd44f121'
+  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, BREAKING_NEWS, HOLIDAY_BANNER, AVAILABILITY_END } from './js/config.js?v=9754fcfe'
+  import { computeCurrentSeasonStats, isWinner, fmt, winnerFirst } from './js/scoring.js?v=92d77b60'
+  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=6ac53a91'
   import { startHero } from './js/hero.js?v=5f4eef9b'
+  import { currentWriteup, writeupHtml } from './js/writeups.js?v=defd77a3'
   initNav('home')
 
   // Entering a score is open to the whole league, so the shortcuts to it are
@@ -374,47 +380,40 @@
       </section>`
   }
 
-  // ── This week's write-up ────────────────────────────────────
-  // One source of truth for "is a written account up right now", because two
-  // things turn on it: this panel, and the banner's generated recap, which
-  // stands down while a man's own words are on the page.
-  function writeupLive() {
-    const w = WEEKLY_WRITEUP
-    if (!w) return null
-    if (w.until && localDate() > w.until) return null
-    return w
+  // ── The write-up ────────────────────────────────────────────
+  // Whichever write-up is still current leads the page; the rest are in
+  // the archive. js/writeups.js decides which, and it needs to know the
+  // most recent night the scheduler has posted -- a night newer than the
+  // write-up means the league has moved on and it is last week's news.
+  //
+  // That answer arrives with the schedule, so this is painted from
+  // loadUpcoming's finally block rather than at load, the same way the
+  // availability nudge is. Drawing the panel and pulling it away a moment
+  // later is worse than taking the moment.
+  let _latestScheduledOn          // undefined until we have looked
+  let _writeupUp = false          // ...and whether a write-up went up
+
+  // The banner's generated recap and a man's own words are the same story
+  // told twice. The recap stands down while a write-up is on the page --
+  // but the two render on their own clocks, so each calls here and
+  // whichever is last decides.
+  function applyRecapSuppression() {
+    const p = document.querySelector('.season-recap')
+    if (p) p.hidden = _writeupUp
   }
 
-  // Behind the words, the league's own photographs rotate exactly as they do
-  // in the banner: startHero with no list of its own gets the full set. The
-  // night's picture is NOT the backdrop -- it is printed below the words at
-  // full strength, where it can actually be looked at, with its caption
-  // under it.
+  // Behind the words, the league's own photographs rotate exactly as they
+  // do in the banner: startHero with no list of its own gets the full set.
+  // The night's picture is NOT the backdrop -- writeupHtml prints it below
+  // the words, where it can actually be looked at.
   function renderWriteup() {
     const el = document.getElementById('writeup-container')
-    const w  = writeupLive()
-    if (!el || !w) return
-
-    el.innerHTML = `
-      <section class="writeup">
-        <div class="writeup-inner">
-          ${w.kicker ? `<div class="writeup-kicker">${esc(w.kicker)}</div>` : ''}
-          ${w.title  ? `<h2 class="writeup-title">${esc(w.title)}</h2>` : ''}
-          ${(w.body || []).map(t => `<p class="writeup-body">${esc(t)}</p>`).join('')}
-          ${w.photo?.src ? `
-            <figure class="writeup-figure">
-              <img class="writeup-photo" src="${esc(w.photo.src)}"
-                   alt="${esc(w.photo.alt || '')}"
-                   width="${Number(w.photo.width) || 1400}"
-                   height="${Number(w.photo.height) || 646}"
-                   loading="lazy" decoding="async">
-              ${w.photo.caption ? `<figcaption class="writeup-caption">${esc(w.photo.caption)}</figcaption>` : ''}
-            </figure>` : ''}
-          ${w.footer ? `<p class="writeup-footer">${esc(w.footer)}</p>` : ''}
-        </div>
-      </section>`
-
-    startHero(el.querySelector('.writeup'))
+    if (!el) return
+    const w = currentWriteup(_latestScheduledOn)
+    el.innerHTML = w ? writeupHtml(w, { link: true }) : ''
+    _writeupUp = !!w
+    applyRecapSuppression()
+    if (w) startHero(el.querySelector('.writeup'))
   }
 
   // The pairings and the availability nudge are two answers to the same
@@ -486,6 +485,7 @@
     } finally {
       _upcomingDone = true
       paintNudge()
+      renderWriteup()
     }
   }
 
@@ -508,6 +508,13 @@
       data = res.data
     } catch (err) {
       return   // nothing scheduled, or offline — just leave the section out
+    } finally {
+      // What the write-up needs: the most recent night the scheduler has
+      // posted, or null for none. On a failed fetch this stays null rather
+      // than unknown, so a Supabase hiccup shows a write-up that may be a
+      // few days stale instead of hiding it altogether — the age backstop
+      // in js/writeups.js still applies either way.
+      _latestScheduledOn = data?.played_on ?? null
     }
     if (!data || !Array.isArray(data.courts) || data.courts.length === 0) return
 
@@ -663,7 +670,7 @@
         <h1 class="season-welcome-title">The <span>${seasonLabel}</span> Season</h1>
         <p class="season-welcome-sub">${esc(lastWeek || '')} &mdash; ${current.length} match${current.length !== 1 ? 'es' : ''} played across ${weeks.length} week${weeks.length !== 1 ? 's' : ''}</p>
         <div class="season-welcome-body">
-          ${summary && !writeupLive() ? `<p>${summary}</p>` : ''}
+          ${summary ? `<p class="season-recap">${summary}</p>` : ''}
           ${leader ? `
           <p><strong>${esc(leader.name)}</strong> leads with a rating of ${fmt(leader.seasonAvg)}${
             table[1] ? `, with <strong>${esc(table[1].name)}</strong> next at ${fmt(table[1].seasonAvg)}` : ''}.
@@ -674,6 +681,9 @@
           <a href="picks.html" class="welcome-cta welcome-cta-alt">Wagers &rarr;</a>
         </div>`)
     }
+
+    // The recap has just been (re)written, so settle whether it shows.
+    applyRecapSuppression()
 
     // Stats become this-season figures.
     const played = new Set()
@@ -883,7 +893,6 @@
 
   renderHoliday()
   renderBreaking()
-  renderWriteup()
   loadUpcoming()
   loadSeasonState()
 </script>
