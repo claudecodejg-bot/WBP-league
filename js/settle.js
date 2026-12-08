@@ -23,7 +23,7 @@
 //  log below has to agree with it line by line.
 
 import { supabase, escapeHtml, connectionErrorHtml } from './supabase-client.js?v=2d21059e'
-import { CURRENT_SEASON } from './config.js?v=f920aa0a'
+import { CURRENT_SEASON } from './config.js?v=c36fd21e'
 
 let _container = null
 let _member    = null

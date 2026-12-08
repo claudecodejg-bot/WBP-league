@@ -6,7 +6,7 @@
 // collected responses for, it finds nobody available and produces an empty
 // schedule.
 
-import { AVAILABILITY_START, AVAILABILITY_END, UNOFFICIAL_WEEKS } from './config.js?v=f920aa0a'
+import { AVAILABILITY_START, AVAILABILITY_END, UNOFFICIAL_WEEKS, AVAILABILITY_CUTOFF_HOUR } from './config.js?v=c36fd21e'
 
 /** Formats a Date as YYYY-MM-DD (local date, not UTC). */
 export function toISODate(date) {
@@ -23,7 +23,8 @@ export function toISODate(date) {
  * config.js — no code change here.
  */
 export function upcomingWeeks() {
-  const today = new Date()
+  const now = new Date()
+  const today = new Date(now)
   today.setHours(0, 0, 0, 0)
 
   // The Monday on or after today.
@@ -31,6 +32,12 @@ export function upcomingWeeks() {
   const nextMonday = new Date(today)
   if (day !== 1) {
     nextMonday.setDate(nextMonday.getDate() + (day === 0 ? 1 : 8 - day))
+  } else if (now.getHours() >= AVAILABILITY_CUTOFF_HOUR) {
+    // Monday, with the matches an hour old. Tonight is being played, not
+    // planned: the form would be asking who can make a night already under
+    // way, and the tally beside it would be answering. It drops here rather
+    // than at midnight, and the week rolls on to next Monday.
+    nextMonday.setDate(nextMonday.getDate() + 7)
   }
 
   const windowStart = new Date(AVAILABILITY_START + 'T00:00:00')

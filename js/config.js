@@ -26,6 +26,12 @@ export const SEASON_END = new Date('2027-03-29T23:59:59')
 export const AVAILABILITY_START = '2026-10-12'
 export const AVAILABILITY_END   = '2026-12-28'   // last Monday of the year
 
+// The hour on match night when tonight stops being a night to put your name
+// down for. Matches start at 7; by 8 the courts are settled and whoever is
+// playing is already on them, so asking is pointless and the tally beside it
+// is reading out a night in progress. Local time, 24-hour.
+export const AVAILABILITY_CUTOFF_HOUR = 20
+
 // Weeks played before the season officially counts. Matches in these weeks
 // are warm-ups; we still collect availability so courts can be organised.
 // Listed as YYYY-MM-DD Mondays.
