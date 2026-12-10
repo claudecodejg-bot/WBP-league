@@ -22,11 +22,17 @@ Those two facts have exactly one safe arrangement, so the script resolves
 the output path and stops if it lands anywhere inside the repo. There is no
 flag to override that.
 
-USAGE -- in your own Terminal, so the key never reaches a transcript:
+USAGE -- in your own Terminal, so the key never reaches a transcript.
+This machine runs zsh, where the prompt goes inside the variable name
+("read -p" in zsh means read from a coprocess, not prompt):
 
-    read -s -p "Supabase secret key: " SB_SECRET && echo
+    read -s "SB_SECRET?Supabase secret key: " && echo
     SB_SECRET="$SB_SECRET" python3 scripts/export-everything.py
     unset SB_SECRET
+
+In bash the first line is instead:
+
+    read -s -p "Supabase secret key: " SB_SECRET && echo
 
 Optional first argument: where to write. Defaults to
 ~/wbp-league-backup/<today>/.
