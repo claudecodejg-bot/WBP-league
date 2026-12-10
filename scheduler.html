@@ -505,16 +505,41 @@
 
   const matGet = (m, a, b) => (m[a] && m[a][b]) || 0
 
-  // How long ago a pair last met, as the pairing algorithm sees it. The
-  // count alone no longer explains a choice: the scheduler now prefers an
-  // old repeat to a recent one, so the age is the interesting half.
-  const lastMet = (dates, a, b, weekStart) => {
+  // Whole weeks since a pair last met in one ledger, or null if they never
+  // did. Current season only, like the counts beside it.
+  const weeksApart = (dates, a, b, weekStart) => {
     const when = (dates && dates[a] && dates[a][b]) || []
-    if (when.length === 0) return ''
+    if (when.length === 0) return null
     const latest = when.slice().sort().pop()
-    const weeks = Math.max(1, Math.round(
+    return Math.max(1, Math.round(
       (new Date(weekStart) - new Date(latest + 'T12:00:00')) / 604800000))
-    return weeks === 1 ? ' last week' : ` ${weeks} wks ago`
+  }
+
+  const agoText = w => (w === 1 ? 'last week' : `${w} wks ago`)
+
+  // How long ago a pair last met in the relationship being shown. The count
+  // alone no longer explains a choice: the scheduler prefers an old repeat
+  // to a recent one, so the age is the interesting half.
+  const lastMet = (dates, a, b, weekStart) => {
+    const w = weeksApart(dates, a, b, weekStart)
+    return w === null ? '' : ' ' + agoText(w)
+  }
+
+  // The OTHER ledger, mentioned only when it is the more recent of the two.
+  //
+  // The algorithm scores a pair on the relationship they are actually in:
+  // partners are charged partner history, opponents opponent history. So a
+  // card could honestly say two players last met "9 wks ago" when they had
+  // in fact partnered a fortnight earlier. That is deliberate in the
+  // scoring -- weighting both ledgers was measured and traded away more
+  // back-to-back rematches than it saved -- but it should not be hidden on
+  // screen, where you are eyeballing whether a night looks stale.
+  const alsoNote = (otherDates, primaryDates, a, b, weekStart, verb) => {
+    const other = weeksApart(otherDates, a, b, weekStart)
+    if (other === null) return ''
+    const primary = weeksApart(primaryDates, a, b, weekStart)
+    if (primary !== null && primary <= other) return ''
+    return ` &#8226; ${verb} ${agoText(other)}`
   }
   const recGet = (m, a, b) => (m[a] && m[a][b]) || { wins: 0, losses: 0 }
 
@@ -627,7 +652,8 @@
                     <span>Team total</span><span>${t1Total.toFixed(2)}</span>
                   </div>
                   <div class="court-team-record">Together this season: ${pct1}×${
-                    pct1 ? ',' + lastMet(partnerDates, a, b, weekStart) : ''}</div>
+                    pct1 ? ',' + lastMet(partnerDates, a, b, weekStart) : ''}${
+                    alsoNote(oppDates, partnerDates, a, b, weekStart, 'faced')}</div>
                   <div class="court-team-record">
                     ${rec1.wins + rec1.losses === 0
                       ? 'No all-time history'
@@ -651,7 +677,8 @@
                     <span>Team total</span><span>${t2Total.toFixed(2)}</span>
                   </div>
                   <div class="court-team-record">Together this season: ${pct2}×${
-                    pct2 ? ',' + lastMet(partnerDates, c, d, weekStart) : ''}</div>
+                    pct2 ? ',' + lastMet(partnerDates, c, d, weekStart) : ''}${
+                    alsoNote(oppDates, partnerDates, c, d, weekStart, 'faced')}</div>
                   <div class="court-team-record">
                     ${rec2.wins + rec2.losses === 0
                       ? 'No all-time history'
@@ -662,10 +689,10 @@
 
               <div class="court-matchup-history">
                 <span class="cmh-label">vs history:</span>
-                <span class="cmh-pair">${nameA} &amp; ${nameC}: ${oAC}×${oAC ? ',' + lastMet(oppDates, a, c, weekStart) : ''}</span>
-                <span class="cmh-pair">${nameA} &amp; ${nameD}: ${oAD}×${oAD ? ',' + lastMet(oppDates, a, d, weekStart) : ''}</span>
-                <span class="cmh-pair">${nameB} &amp; ${nameC}: ${oBC}×${oBC ? ',' + lastMet(oppDates, b, c, weekStart) : ''}</span>
-                <span class="cmh-pair">${nameB} &amp; ${nameD}: ${oBD}×${oBD ? ',' + lastMet(oppDates, b, d, weekStart) : ''}</span>
+                <span class="cmh-pair">${nameA} &amp; ${nameC}: ${oAC}×${oAC ? ',' + lastMet(oppDates, a, c, weekStart) : ''}${alsoNote(partnerDates, oppDates, a, c, weekStart, 'partnered')}</span>
+                <span class="cmh-pair">${nameA} &amp; ${nameD}: ${oAD}×${oAD ? ',' + lastMet(oppDates, a, d, weekStart) : ''}${alsoNote(partnerDates, oppDates, a, d, weekStart, 'partnered')}</span>
+                <span class="cmh-pair">${nameB} &amp; ${nameC}: ${oBC}×${oBC ? ',' + lastMet(oppDates, b, c, weekStart) : ''}${alsoNote(partnerDates, oppDates, b, c, weekStart, 'partnered')}</span>
+                <span class="cmh-pair">${nameB} &amp; ${nameD}: ${oBD}×${oBD ? ',' + lastMet(oppDates, b, d, weekStart) : ''}${alsoNote(partnerDates, oppDates, b, d, weekStart, 'partnered')}</span>
               </div>
             </div>`
         })
