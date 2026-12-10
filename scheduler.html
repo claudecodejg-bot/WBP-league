@@ -106,7 +106,7 @@
 <script type="module">
   import { requireLogin, getCurrentMember, initNav } from './js/auth.js?v=81b26575'
   import { generateSchedule, getUpcomingWeeks, formatWeekLabel, getSubCandidates,
-         getPoolRatings, saveSubRating } from './js/scheduler.js?v=4ac54e55'
+         getPoolRatings, saveSubRating } from './js/scheduler.js?v=d2162afe'
   import { supabase } from './js/supabase-client.js?v=2d21059e'
   import { MIN_SEED_MATCHES, CURRENT_SEASON } from './js/config.js?v=9754fcfe'
 
@@ -504,6 +504,18 @@
   // ── Helpers ──────────────────────────────────────────────
 
   const matGet = (m, a, b) => (m[a] && m[a][b]) || 0
+
+  // How long ago a pair last met, as the pairing algorithm sees it. The
+  // count alone no longer explains a choice: the scheduler now prefers an
+  // old repeat to a recent one, so the age is the interesting half.
+  const lastMet = (dates, a, b, weekStart) => {
+    const when = (dates && dates[a] && dates[a][b]) || []
+    if (when.length === 0) return ''
+    const latest = when.slice().sort().pop()
+    const weeks = Math.max(1, Math.round(
+      (new Date(weekStart) - new Date(latest + 'T12:00:00')) / 604800000))
+    return weeks === 1 ? ' last week' : ` ${weeks} wks ago`
+  }
   const recGet = (m, a, b) => (m[a] && m[a][b]) || { wins: 0, losses: 0 }
 
   function fmtScore(val) {
@@ -522,7 +534,8 @@
     currentResult = result
     const {
       weekStart, available, playing, sittingOut, forced, tiebreakUsed,
-      outings, options, idToName, scores, partnerCount, oppCount, partnerRecord
+      outings, options, idToName, scores, partnerCount, oppCount,
+      partnerDates, oppDates, partnerRecord
     } = result
 
     const label = new Date(weekStart).toLocaleDateString('en-US',
@@ -613,7 +626,8 @@
                   <div class="court-team-total">
                     <span>Team total</span><span>${t1Total.toFixed(2)}</span>
                   </div>
-                  <div class="court-team-record">Together this season: ${pct1}×</div>
+                  <div class="court-team-record">Together this season: ${pct1}×${
+                    pct1 ? ',' + lastMet(partnerDates, a, b, weekStart) : ''}</div>
                   <div class="court-team-record">
                     ${rec1.wins + rec1.losses === 0
                       ? 'No all-time history'
@@ -636,7 +650,8 @@
                   <div class="court-team-total">
                     <span>Team total</span><span>${t2Total.toFixed(2)}</span>
                   </div>
-                  <div class="court-team-record">Together this season: ${pct2}×</div>
+                  <div class="court-team-record">Together this season: ${pct2}×${
+                    pct2 ? ',' + lastMet(partnerDates, c, d, weekStart) : ''}</div>
                   <div class="court-team-record">
                     ${rec2.wins + rec2.losses === 0
                       ? 'No all-time history'
@@ -647,10 +662,10 @@
 
               <div class="court-matchup-history">
                 <span class="cmh-label">vs history:</span>
-                <span class="cmh-pair">${nameA} &amp; ${nameC}: ${oAC}×</span>
-                <span class="cmh-pair">${nameA} &amp; ${nameD}: ${oAD}×</span>
-                <span class="cmh-pair">${nameB} &amp; ${nameC}: ${oBC}×</span>
-                <span class="cmh-pair">${nameB} &amp; ${nameD}: ${oBD}×</span>
+                <span class="cmh-pair">${nameA} &amp; ${nameC}: ${oAC}×${oAC ? ',' + lastMet(oppDates, a, c, weekStart) : ''}</span>
+                <span class="cmh-pair">${nameA} &amp; ${nameD}: ${oAD}×${oAD ? ',' + lastMet(oppDates, a, d, weekStart) : ''}</span>
+                <span class="cmh-pair">${nameB} &amp; ${nameC}: ${oBC}×${oBC ? ',' + lastMet(oppDates, b, c, weekStart) : ''}</span>
+                <span class="cmh-pair">${nameB} &amp; ${nameD}: ${oBD}×${oBD ? ',' + lastMet(oppDates, b, d, weekStart) : ''}</span>
               </div>
             </div>`
         })
