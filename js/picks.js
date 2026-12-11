@@ -45,6 +45,7 @@ let _awards   = { picks: [], nets: [] }   // the three season titles
 let _counters = []             // pending answers to open offers
 let _counterOpen = null        // offer id whose counter form is showing
 let _levels   = {}             // key -> one price level on the open board
+let _levelsByCourt = {}        // court id -> its levels, biggest market first
 
 /** YYYY-MM-DD for today, local time — not UTC, which is a day ahead at night. */
 function todayISO() {
@@ -233,28 +234,23 @@ function renderSignedOutNote() {
 }
 
 /**
- * Everything that is going, at the top of the page: the prices still
- * open, and the ones already struck.
+ * What is left at the top of the page.
  *
- * THIS IS THE BOOK. The court cards below used to carry both as well;
- * they do not any more, because the same bet printed twice on one screen
- * reads as two bets. A court card is now only the place you PUT a price
- * up, and that is what the jump link points at.
- *
- * Because each offer appears exactly once again, the Take control can
- * live here. It could not while the courts also listed prices — two
- * elements answering to take-amt-<offer> is how the wrong number gets
- * read off the wrong input.
+ * THE BOOK IS NOT HERE ANY MORE. Every price and every struck bet now
+ * hangs under the court it is on, because a member chooses the match
+ * before he chooses the price. What stays up here is the way in -- the
+ * jump link and the season titles -- and, when there is nothing going on
+ * any court, the pointer at the money still to change hands. An empty
+ * space under the titles reads as the page having failed to load.
  */
 function renderLive() {
   const el = document.getElementById('picks-live')
   if (!el) return
-  // Nothing going is a state worth saying out loud. An empty space under
-  // the titles reads as the page having failed to load, and the money
-  // from the night just gone still has to change hands — so when the
-  // board has nothing live on it, it points at Settle Up instead.
-  const live = renderOpenBoard() + renderAcceptedBoard()
-  el.innerHTML = renderJump() + renderTitles() + (live || renderSettled())
+
+  const anything = Object.keys(_levelsByCourt).length > 0 ||
+    _courts.some(c => acceptedPairs(c).length > 0)
+
+  el.innerHTML = renderJump() + renderTitles() + (anything ? '' : renderSettled())
 }
 
 /** A court with a score in. Its bets are decided and the board is done
@@ -331,18 +327,6 @@ function openCourts() {
   return _courts.filter(c => !isClosed(c))
 }
 
-/**
- * More than one Monday on the board at once makes "Court 2" ambiguous,
- * so the date joins it. With a single night it would be noise on every
- * card.
- */
-function courtLabel(court) {
-  const nights = new Set(_courts.map(c => c.played_on))
-  const where  = `Court ${court.court_no}`
-  return nights.size > 1
-    ? `${escapeHtml(prettyDate(court.played_on))} &middot; ${where}`
-    : where
-}
 
 /** Down to the first court you can actually post on. */
 function renderJump() {
@@ -467,8 +451,21 @@ function renderThread(offer, court, mine, mineCounter, pending) {
  *
  * Uncapped on purpose: this is the ONLY place a bet can be taken, so a
  * cap would hide money that is genuinely going.
+ *
+ * ONE PASS, ONE PLACE. These used to be built inside a single book at
+ * the top of the page, which listed every price on every court together
+ * and sorted them by size. That is the right order for a bookmaker and
+ * the wrong one for a member, who picks the MATCH first and the price
+ * second. So the levels are built here once and drawn under their own
+ * court.
+ *
+ * The thing that must not come back is the same bet printed twice on one
+ * screen -- it reads as two bets, and two inputs answering to
+ * take-amt-<key> is how the wrong number gets read off the wrong box.
+ * Each level still renders exactly once; it has just moved from the book
+ * into the court.
  */
-function renderOpenBoard() {
+function buildLevels() {
   const live = _offers
     .filter(o => o.status === 'open' && o.win_open_cents > 0)
     .map(o => ({ offer: o, court: _courts.find(c => c.id === o.court_id) }))
@@ -503,15 +500,16 @@ function renderOpenBoard() {
     lv.takeRisk = lv.takeable.reduce((n, o) => n + o.win_open_cents,  0)
     lv.takeWin  = lv.takeable.reduce((n, o) => n + o.risk_open_cents, 0)
   }
+  // Biggest market first, but only against the others on its own court.
+  const byCourt = {}
+  for (const lv of levels.sort((a, b) => b.risk - a.risk)) {
+    (byCourt[lv.court.id] ||= []).push(lv)
+  }
+  return byCourt
+}
 
-  // Biggest market first: the one worth reading first.
-  levels.sort((a, b) => b.risk - a.risk)
-
-  // A box of chasing lights around the words "nothing available" is
-  // worse than no box.
-  if (!levels.length) return ''
-
-  const rows = levels.map(lv => {
+/** One price level: what is on offer, who is behind it, and the controls. */
+function renderLevel(lv) {
     const court      = lv.court
     const takingSide = lv.side === 1 ? 2 : 1
     const myTeam     = mySide(court)
@@ -625,10 +623,9 @@ function renderOpenBoard() {
         <span class="live-bet-against">vs ${escapeHtml(theirs)}</span>
         <span class="live-bet-price">${money(showRisk)} to win ${money(showWin)}</span>
         <span class="pick-odds">${escapeHtml(oddsLabel(showRisk, showWin))}</span>
-        <span class="live-bet-from">${courtLabel(court)}${
-          depth.length === 1 && !allMine
-            ? ' &middot; from ' + escapeHtml(name(depth[0].id))
-            : ''}</span>
+        ${depth.length === 1 && !allMine
+          ? `<span class="live-bet-from">from ${escapeHtml(name(depth[0].id))}</span>`
+          : ''}
         ${stack}
         ${action}
         ${lv.offers.map(o => renderThread(
@@ -639,159 +636,122 @@ function renderOpenBoard() {
           )).join('')}
       </div>
     </li>`
-  }).join('')
+}
+
+/** The prices going on one court. Nothing at all if nobody has posted. */
+function renderCourtOpen(court) {
+  const levels = _levelsByCourt[court.id] || []
+  if (!levels.length) return ''
 
   return `
-    <section class="live-board">
+    <section class="live-board pick-court-board">
       <div class="live-board-inner">
-        <h2 class="live-board-title">
+        <h4 class="live-board-title">
           <span class="live-board-dot" aria-hidden="true"></span>
           Up for grabs
           <span class="live-board-count">${levels.length} going</span>
-        </h2>
-        <ul class="live-board-list">${rows}</ul>
+        </h4>
+        <ul class="live-board-list">${levels.map(renderLevel).join('')}</ul>
       </div>
     </section>`
 }
 
 /**
- * Bets already struck, in their own livery. Navy where the open board is
- * charcoal and the posting panel is green: three lit boxes on a page
- * only work if no two of them are the same colour.
+ * The bets already struck on one court, as rows of two men facing each
+ * other.
  *
- * ONE ROW PER BET, UNDER THE COURT'S TWO TEAMS.
+ * ONE ROW PER PAIR OF MEN, not per fill. Taking a bit more of the same
+ * man's price writes a second fill, and that printed as a second row --
+ * "Grills to win $8" above "Grills to win $4" against the same Adams,
+ * which is one bet shown as two. They are added instead. Different
+ * prices add fine: a row says what that man collects if his side wins,
+ * and $8 of it at 4-5 and $4 at even money is still $12 off the same
+ * man.
  *
- * The court names its teams once, left and right. Under them, each bet
- * is a row: the man backing the left-hand team, and across from him the
- * man who took the other end. They are opposite each other on the page
- * because they are opposite each other in the bet, which is the one
- * thing a wager board has to get across.
+ * The key is ordered by SIDE, so two men who also have a bet the other
+ * way round on the same court keep their own row. Those are opposed
+ * positions and adding them would cancel out real money.
  *
- * ONE FIGURE A MAN, NOT TWO. The old card printed "$10 to win $8" on one
- * side and "$8 to win $10" on the other, which is the same two numbers
- * twice: what you risk IS what the man across from you is playing to
- * win. So each man carries only what he collects, and his stake is read
- * off the other column.
+ * ONE FIGURE A MAN, NOT TWO. What you risk IS what the man across from
+ * you is playing to win, so each man carries only what he collects and
+ * his stake is read off the other column.
  */
-function renderAcceptedBoard() {
+function acceptedPairs(court) {
+  if (isResolved(court)) return []
   const byOffer = Object.fromEntries(_offers.map(o => [o.id, o]))
-
-  const rows = _fills
+  const inCourt = _fills
     .map(f => {
       const offer = byOffer[f.offer_id]
-      const court = offer && _courts.find(c => c.id === offer.court_id)
-      return court ? { fill: f, offer, court } : null
+      return offer && offer.court_id === court.id ? { fill: f, offer } : null
     })
     .filter(Boolean)
+  if (!inCourt.length) return []
 
-  if (!rows.length) return ''
-
-  // Grouped by court, in the order the courts themselves run — _courts
-  // comes back sorted by night and then court number, so walking it is
-  // what keeps the two halves of the page in the same order.
-  // Only courts still waiting on a score. Once one is final its bets are
-  // decided, and leaving them up here left the board showing last night's
-  // settled money as though it were still live.
-  const groups = []
-  for (const court of _courts) {
-    if (isResolved(court)) continue
-    const mine = rows.filter(r => r.court.id === court.id)
-    if (mine.length) groups.push({ court, rows: mine })
-  }
-
-  if (!groups.length) return ''
-
-  // What the headline counts. It has to be the lines the reader can see,
-  // not the fills behind them: two bites of the same man on one court are
-  // drawn as one line, so counting fills made the board say three above
-  // two rows. Added up as the courts render.
-  let lines = 0
-
-  const body = groups.map(({ court, rows: inCourt }) => {
-    // Every fill puts exactly one man on each team, so the two columns
-    // always have the same number of rows and a row always pairs. Which
-    // column a man lands in is his SIDE, not whether he posted: a poster
-    // and a taker are the same thing once the bet is struck.
-    //
-    // ONE ROW PER PAIR OF MEN, not per fill. Taking a bit more of the
-    // same man's price writes a second fill, and that printed as a
-    // second row -- "Grills to win $8" above "Grills to win $4" against
-    // the same Adams, which is one bet shown as two. They are added
-    // instead. Different prices add fine: a row says what that man
-    // collects if his side wins, and $8 of it at 4-5 and $4 at even
-    // money is still $12 off the same man.
-    //
-    // The key is ordered by SIDE, so two men who also have a bet the
-    // other way round on the same court keep their own row. Those are
-    // opposed positions and adding them would cancel out real money.
     const bets = []
-    const pairs = new Map()
-    for (const { fill, offer } of inCourt) {
-      const poster = { id: offer.offered_by, side: offer.side,     win: fill.taker_risk_cents }
-      const taker  = { id: fill.taker,       side: 3 - offer.side, win: fill.poster_risk_cents }
-      const [left, right] = poster.side === 1 ? [poster, taker] : [taker, poster]
+  const pairs = new Map()
+  for (const { fill, offer } of inCourt) {
+    const poster = { id: offer.offered_by, side: offer.side,     win: fill.taker_risk_cents }
+    const taker  = { id: fill.taker,       side: 3 - offer.side, win: fill.poster_risk_cents }
+    const [left, right] = poster.side === 1 ? [poster, taker] : [taker, poster]
 
-      const key = `${left.id}|${right.id}`
-      const at  = pairs.get(key)
-      if (at) {
-        at[0].win += left.win
-        at[1].win += right.win
-      } else {
-        // _fills comes back oldest first, so a pair sits where their
-        // first bet together put them.
-        const row = [{ id: left.id, win: left.win }, { id: right.id, win: right.win }]
-        pairs.set(key, row)
-        bets.push(row)
-      }
+    const key = `${left.id}|${right.id}`
+    const at  = pairs.get(key)
+    if (at) {
+      at[0].win += left.win
+      at[1].win += right.win
+    } else {
+      // _fills comes back oldest first, so a pair sits where their
+      // first bet together put them.
+      const row = [{ id: left.id, win: left.win }, { id: right.id, win: right.win }]
+      pairs.set(key, row)
+      bets.push(row)
     }
+  }
+  return bets
+}
 
-    lines += bets.length
+function renderCourtAccepted(court) {
+  const bets = acceptedPairs(court)
+  if (!bets.length) return ''
 
     const man = (m, sep) => `<span class="h2h-man${sep}${
-      _member && m.id === _member.id ? ' h2h-mine' : ''}">
-      <span class="h2h-who">${escapeHtml(name(m.id))}</span>
-      <span class="h2h-win">to win ${money(m.win)}</span>
-    </span>`
+    _member && m.id === _member.id ? ' h2h-mine' : ''}">
+    <span class="h2h-who">${escapeHtml(name(m.id))}</span>
+    <span class="h2h-win">to win ${money(m.win)}</span>
+  </span>`
 
-    // What a whole side collects between them. Only worth a line where
-    // more than one man is on it — above a single row it just repeats
-    // that row. Kept short: "between them" wrapped onto two lines in
-    // half the width of a phone, which cost more height than the figure
-    // was worth.
-    const totals = [0, 1].map(i => bets.reduce((n, b) => n + b[i].win, 0))
-    const foot = bets.length < 2 ? '' : `
-      <span class="h2h-tot">${money(totals[0])} in all</span>
-      <span class="h2h-rule" aria-hidden="true"></span>
-      <span class="h2h-tot">${money(totals[1])} in all</span>`
-
-    return `<div class="live-board-group">
-      <h3 class="live-board-group-title">${courtLabel(court)}</h3>
-      <div class="h2h">
-        <span class="h2h-team">${escapeHtml(sideNames(court, 1))}</span>
-        <span class="h2h-vs">vs</span>
-        <span class="h2h-team">${escapeHtml(sideNames(court, 2))}</span>
-        ${bets.map(([left, right], i) => {
-          // A rule between bets, but not above the first one — the team
-          // names are already its lid.
-          const sep = i === 0 ? '' : ' h2h-sep'
-          return `${man(left, sep)}
-            <span class="h2h-rule" aria-hidden="true"></span>
-            ${man(right, sep)}`
-        }).join('')}
-        ${foot}
-      </div>
-    </div>`
-  }).join('')
-
+  // What a whole side collects between them. Only worth a line where
+  // more than one man is on it — above a single row it just repeats
+  // that row. Kept short: "between them" wrapped onto two lines in
+  // half the width of a phone, which cost more height than the figure
+  // was worth.
+  const totals = [0, 1].map(i => bets.reduce((n, b) => n + b[i].win, 0))
+  const foot = bets.length < 2 ? '' : `
+    <span class="h2h-tot">${money(totals[0])} in all</span>
+    <span class="h2h-rule" aria-hidden="true"></span>
+    <span class="h2h-tot">${money(totals[1])} in all</span>`
   return `
-    <section class="live-board live-board-taken">
+    <section class="live-board live-board-taken pick-court-board">
       <div class="live-board-inner">
-        <h2 class="live-board-title">
+        <h4 class="live-board-title">
           <span class="live-board-dot" aria-hidden="true"></span>
-          Accepted wagers!
-          <span class="live-board-count">${lines} on the line</span>
-        </h2>
-        ${body}
+          Accepted
+          <span class="live-board-count">${bets.length} on the line</span>
+        </h4>
+        <div class="h2h">
+          <span class="h2h-team">${escapeHtml(sideNames(court, 1))}</span>
+          <span class="h2h-vs">vs</span>
+          <span class="h2h-team">${escapeHtml(sideNames(court, 2))}</span>
+          ${bets.map(([left, right], i) => {
+            // A rule between bets, but not above the first one — the team
+            // names are already its lid.
+            const sep = i === 0 ? '' : ' h2h-sep'
+            return `${man(left, sep)}
+              <span class="h2h-rule" aria-hidden="true"></span>
+              ${man(right, sep)}`
+          }).join('')}
+          ${foot}
+        </div>
       </div>
     </section>`
 }
@@ -925,6 +885,8 @@ function renderCourt(court) {
         </span>
       </header>
       <p class="pick-court-teams">${teams}</p>
+      ${renderCourtOpen(court)}
+      ${renderCourtAccepted(court)}
       ${(!closed && _member) ? renderOfferForm(court, myTeam) : ''}
     </article>`
 }
@@ -949,6 +911,9 @@ function nightHeading(night) {
 
 function render() {
   renderSignedOutNote()
+  // Before renderLive, which asks what is going in order to decide
+  // whether to point at Settle Up instead.
+  _levelsByCourt = buildLevels()
   renderLive()
 
   if (!_courts.length) {
@@ -1231,12 +1196,13 @@ export async function loadPicks(container, member) {
     return
   }
 
-  // On the DOCUMENT, not on the container. The board is two separate
-  // elements now — the Take and Pull back buttons live in #picks-live at
-  // the top of the page, the posting panels in #picks-container below —
-  // and a listener bound to one of them silently ignores every click in
-  // the other. Delegating from the document covers both and still
-  // survives every re-render without rebinding.
+  // On the DOCUMENT, not on the container. Everything clickable now sits
+  // inside #picks-container — Take, Pull back, Counter and the posting
+  // panels all hang off their court — but this stays delegated from the
+  // document rather than bound to the container: it costs nothing, it
+  // survives every re-render without rebinding, and it does not have to
+  // be revisited the next time something moves between the two
+  // elements, which is exactly what went wrong before.
   document.addEventListener('click', async event => {
     const step    = event.target.closest('[data-step]')
     const counter = event.target.closest('[data-counter]')
