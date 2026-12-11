@@ -234,23 +234,30 @@ function renderSignedOutNote() {
 }
 
 /**
- * What is left at the top of the page.
+ * THE BOOK, at the top of the page: every price still open, and then
+ * every bet already struck.
  *
- * THE BOOK IS NOT HERE ANY MORE. Every price and every struck bet now
- * hangs under the court it is on, because a member chooses the match
- * before he chooses the price. What stays up here is the way in -- the
- * jump link and the season titles -- and, when there is nothing going on
- * any court, the pointer at the money still to change hands. An empty
- * space under the titles reads as the page having failed to load.
+ * BOTH ARE GROUPED BY COURT, and the courts run in their own order, 1 to
+ * 4. A member picks the MATCH first and the price second, so the court
+ * is the heading and the prices sit under it. What it is not is one flat
+ * list sorted by the size of the market -- that is a bookmaker's order,
+ * and it had members hunting through five lines to find the two that
+ * belonged to the court they cared about.
+ *
+ * The court cards below carry the posting panels and nothing else. They
+ * must not also list prices: the same bet printed twice on one screen
+ * reads as two bets, and two elements answering to take-amt-<key> is how
+ * the wrong number gets read off the wrong input.
  */
 function renderLive() {
   const el = document.getElementById('picks-live')
   if (!el) return
-
-  const anything = Object.keys(_levelsByCourt).length > 0 ||
-    _courts.some(c => acceptedPairs(c).length > 0)
-
-  el.innerHTML = renderJump() + renderTitles() + (anything ? '' : renderSettled())
+  // Nothing going is a state worth saying out loud. An empty space under
+  // the titles reads as the page having failed to load, and the money
+  // from the night just gone still has to change hands — so when the
+  // board has nothing live on it, it points at Settle Up instead.
+  const live = renderOpenBoard() + renderAcceptedBoard()
+  el.innerHTML = renderJump() + renderTitles() + (live || renderSettled())
 }
 
 /** A court with a score in. Its bets are decided and the board is done
@@ -325,6 +332,19 @@ function renderTitles() {
 /** Courts still taking prices, soonest first. */
 function openCourts() {
   return _courts.filter(c => !isClosed(c))
+}
+
+/**
+ * The heading over one court's group on the board. More than one Monday
+ * on the board at once makes "Court 2" ambiguous, so the date joins it.
+ * With a single night it would be noise on every group.
+ */
+function courtLabel(court) {
+  const nights = new Set(_courts.map(c => c.played_on))
+  const where  = `Court ${court.court_no}`
+  return nights.size > 1
+    ? `${escapeHtml(prettyDate(court.played_on))} &middot; ${where}`
+    : where
 }
 
 
@@ -452,18 +472,15 @@ function renderThread(offer, court, mine, mineCounter, pending) {
  * Uncapped on purpose: this is the ONLY place a bet can be taken, so a
  * cap would hide money that is genuinely going.
  *
- * ONE PASS, ONE PLACE. These used to be built inside a single book at
- * the top of the page, which listed every price on every court together
- * and sorted them by size. That is the right order for a bookmaker and
- * the wrong one for a member, who picks the MATCH first and the price
- * second. So the levels are built here once and drawn under their own
- * court.
+ * ONE PASS, ONE PLACE. Building is separate from drawing because the
+ * board needs the levels keyed by COURT -- a member picks the match
+ * first and the price second -- while _levels stays keyed by price, which
+ * is what the Take and Pull back handlers look a level up by.
  *
  * The thing that must not come back is the same bet printed twice on one
- * screen -- it reads as two bets, and two inputs answering to
+ * screen: it reads as two bets, and two inputs answering to
  * take-amt-<key> is how the wrong number gets read off the wrong box.
- * Each level still renders exactly once; it has just moved from the book
- * into the court.
+ * Each level is built once here and drawn once, in its court's group.
  */
 function buildLevels() {
   const live = _offers
@@ -638,20 +655,48 @@ function renderLevel(lv) {
     </li>`
 }
 
-/** The prices going on one court. Nothing at all if nobody has posted. */
-function renderCourtOpen(court) {
-  const levels = _levelsByCourt[court.id] || []
-  if (!levels.length) return ''
+/**
+ * Everything still open, one group a court.
+ *
+ * Walks _courts rather than the levels, so the groups come out in court
+ * order — _courts is already sorted by night and then court number, and
+ * that is the order the night itself runs in. Inside a group the biggest
+ * market is still first; buildLevels sorted them that way.
+ *
+ * A court nobody has posted on gets no group at all. An empty band
+ * under a court number says less than the court's absence does, and on a
+ * quiet night it would be four of them.
+ */
+function renderOpenBoard() {
+  const groups = _courts
+    .map(court => ({ court, levels: _levelsByCourt[court.id] || [] }))
+    .filter(g => g.levels.length)
+
+  // A box of chasing lights around the words "nothing available" is
+  // worse than no box.
+  if (!groups.length) return ''
+
+  const lines = groups.reduce((n, g) => n + g.levels.length, 0)
+
+  const body = groups.map(({ court, levels }) => `
+    <div class="live-board-group">
+      <h3 class="live-board-group-title">
+        ${courtLabel(court)}
+        <span class="live-board-group-match">${escapeHtml(sideNames(court, 1))}
+          vs ${escapeHtml(sideNames(court, 2))}</span>
+      </h3>
+      <ul class="live-board-list">${levels.map(renderLevel).join('')}</ul>
+    </div>`).join('')
 
   return `
-    <section class="live-board pick-court-board">
+    <section class="live-board">
       <div class="live-board-inner">
-        <h4 class="live-board-title">
+        <h2 class="live-board-title">
           <span class="live-board-dot" aria-hidden="true"></span>
           Up for grabs
-          <span class="live-board-count">${levels.length} going</span>
-        </h4>
-        <ul class="live-board-list">${levels.map(renderLevel).join('')}</ul>
+          <span class="live-board-count">${lines} going</span>
+        </h2>
+        ${body}
       </div>
     </section>`
 }
@@ -710,11 +755,10 @@ function acceptedPairs(court) {
   return bets
 }
 
-function renderCourtAccepted(court) {
-  const bets = acceptedPairs(court)
-  if (!bets.length) return ''
-
-    const man = (m, sep) => `<span class="h2h-man${sep}${
+/** One court's struck bets as a facing grid: its two teams named once,
+ *  and under them a row for each pair of men. */
+function h2hGrid(court, bets) {
+  const man = (m, sep) => `<span class="h2h-man${sep}${
     _member && m.id === _member.id ? ' h2h-mine' : ''}">
     <span class="h2h-who">${escapeHtml(name(m.id))}</span>
     <span class="h2h-win">to win ${money(m.win)}</span>
@@ -730,28 +774,60 @@ function renderCourtAccepted(court) {
     <span class="h2h-tot">${money(totals[0])} in all</span>
     <span class="h2h-rule" aria-hidden="true"></span>
     <span class="h2h-tot">${money(totals[1])} in all</span>`
+
+  return `<div class="h2h">
+    <span class="h2h-team">${escapeHtml(sideNames(court, 1))}</span>
+    <span class="h2h-vs">vs</span>
+    <span class="h2h-team">${escapeHtml(sideNames(court, 2))}</span>
+    ${bets.map(([left, right], i) => {
+      // A rule between bets, but not above the first one — the team
+      // names are already its lid.
+      const sep = i === 0 ? '' : ' h2h-sep'
+      return `${man(left, sep)}
+        <span class="h2h-rule" aria-hidden="true"></span>
+        ${man(right, sep)}`
+    }).join('')}
+    ${foot}
+  </div>`
+}
+
+/**
+ * Bets already struck, under the open board and in their own livery.
+ * Navy where the open board is charcoal and the posting panels are
+ * green: lit boxes on one page only work if no two are the same colour.
+ *
+ * Grouped by court the same way, walking _courts, so the two halves of
+ * the book read in the same order. acceptedPairs drops a court whose
+ * score is in — its bets are decided and Settle Up has them from there.
+ */
+function renderAcceptedBoard() {
+  const groups = _courts
+    .map(court => ({ court, bets: acceptedPairs(court) }))
+    .filter(g => g.bets.length)
+
+  if (!groups.length) return ''
+
+  // What the headline counts. It has to be the lines the reader can see,
+  // not the fills behind them: two bites of the same man on one court are
+  // drawn as one line, so counting fills made the board say three above
+  // two rows.
+  const lines = groups.reduce((n, g) => n + g.bets.length, 0)
+
+  const body = groups.map(({ court, bets }) => `
+    <div class="live-board-group">
+      <h3 class="live-board-group-title">${courtLabel(court)}</h3>
+      ${h2hGrid(court, bets)}
+    </div>`).join('')
+
   return `
-    <section class="live-board live-board-taken pick-court-board">
+    <section class="live-board live-board-taken">
       <div class="live-board-inner">
-        <h4 class="live-board-title">
+        <h2 class="live-board-title">
           <span class="live-board-dot" aria-hidden="true"></span>
-          Accepted
-          <span class="live-board-count">${bets.length} on the line</span>
-        </h4>
-        <div class="h2h">
-          <span class="h2h-team">${escapeHtml(sideNames(court, 1))}</span>
-          <span class="h2h-vs">vs</span>
-          <span class="h2h-team">${escapeHtml(sideNames(court, 2))}</span>
-          ${bets.map(([left, right], i) => {
-            // A rule between bets, but not above the first one — the team
-            // names are already its lid.
-            const sep = i === 0 ? '' : ' h2h-sep'
-            return `${man(left, sep)}
-              <span class="h2h-rule" aria-hidden="true"></span>
-              ${man(right, sep)}`
-          }).join('')}
-          ${foot}
-        </div>
+          Accepted wagers!
+          <span class="live-board-count">${lines} on the line</span>
+        </h2>
+        ${body}
       </div>
     </section>`
 }
@@ -885,8 +961,6 @@ function renderCourt(court) {
         </span>
       </header>
       <p class="pick-court-teams">${teams}</p>
-      ${renderCourtOpen(court)}
-      ${renderCourtAccepted(court)}
       ${(!closed && _member) ? renderOfferForm(court, myTeam) : ''}
     </article>`
 }
@@ -911,8 +985,9 @@ function nightHeading(night) {
 
 function render() {
   renderSignedOutNote()
-  // Before renderLive, which asks what is going in order to decide
-  // whether to point at Settle Up instead.
+  // Before renderLive: the board is drawn out of this, and it also
+  // decides whether anything is going at all or the page should point at
+  // Settle Up instead.
   _levelsByCourt = buildLevels()
   renderLive()
 
@@ -1196,13 +1271,14 @@ export async function loadPicks(container, member) {
     return
   }
 
-  // On the DOCUMENT, not on the container. Everything clickable now sits
-  // inside #picks-container — Take, Pull back, Counter and the posting
-  // panels all hang off their court — but this stays delegated from the
-  // document rather than bound to the container: it costs nothing, it
-  // survives every re-render without rebinding, and it does not have to
-  // be revisited the next time something moves between the two
-  // elements, which is exactly what went wrong before.
+  // On the DOCUMENT, not on the container. The board is two separate
+  // elements — the Take, Pull back and Counter buttons live in
+  // #picks-live at the top of the page, the posting panels in
+  // #picks-container below — and a listener bound to one of them
+  // silently ignores every click in the other. Delegating from the
+  // document covers both, survives every re-render without rebinding, and
+  // does not have to be revisited the next time something moves between
+  // the two elements, which is exactly what went wrong before.
   document.addEventListener('click', async event => {
     const step    = event.target.closest('[data-step]')
     const counter = event.target.closest('[data-counter]')
