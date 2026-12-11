@@ -573,8 +573,10 @@ function renderLevel(lv) {
 
     let action = ''
     if (allMine) {
+      // No "yours" note beside the button any more -- the tag at the top
+      // of the card and the card's own colour both say so already, and
+      // three sayings of one fact is two too many.
       action = `<span class="live-bet-act">
-        <span class="live-bet-note">yours</span>
         <button class="btn btn-sm btn-secondary" data-cancel-level="${lv.key}">Pull back</button>
       </span>`
     } else if (blocked) {
@@ -631,11 +633,18 @@ function renderLevel(lv) {
         }).join('')}
       </span>`
 
+    // WHAT THE BET IS, NOT WHAT TO DO ABOUT IT. The line used to open
+    // "You take Ridder & Walsh" / "You're on Adams & Moyers", which put
+    // the reader in the bet before he had decided anything and read
+    // differently depending on who was looking. "Ridder & Walsh to win"
+    // is the same fact for everybody. Which end is yours is carried by
+    // the tag and the card's colour instead.
     return `<li class="live-bet">
-      <div class="live-bet-card">
+      <div class="live-bet-card${allMine ? ' live-bet-mine' : ''}">
+        <span class="live-bet-tag${allMine ? ' live-bet-tag-mine' : ''}">${
+          allMine ? 'Your offer' : 'Open'}</span>
         <span class="live-bet-team">
-          <span class="live-bet-you">${allMine ? "You're on" : 'You take'}</span>
-          ${escapeHtml(yours)}
+          ${escapeHtml(yours)}<span class="live-bet-towin">to win</span>
         </span>
         <span class="live-bet-against">vs ${escapeHtml(theirs)}</span>
         <span class="live-bet-price">${money(showRisk)} to win ${money(showWin)}</span>
