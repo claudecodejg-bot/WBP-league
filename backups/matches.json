@@ -8604,6 +8604,24 @@
     "week_label": "Week 7"
   },
   {
+    "created_at": "2026-12-08T01:25:26.314319+00:00",
+    "entered_by": "afadabfe-5fd5-4053-b6da-af7049d2be28",
+    "id": "9a04843e-6062-42d9-b64a-0aeb52b73106",
+    "played_on": "2026-12-07",
+    "season": "2026-27",
+    "team1_player1": "afadabfe-5fd5-4053-b6da-af7049d2be28",
+    "team1_player2": "3121f5d6-90ba-45a6-a99c-e50c9d8f31f1",
+    "team1_set1": 4,
+    "team1_set2": 4,
+    "team1_set3": null,
+    "team2_player1": "6cb7240f-4ce9-4891-943d-6493e9a38e89",
+    "team2_player2": "df99e58b-b64b-4975-90e9-24676a265c23",
+    "team2_set1": 6,
+    "team2_set2": 6,
+    "team2_set3": null,
+    "week_label": "Week 9"
+  },
+  {
     "created_at": "2026-03-09T22:18:35.67382+00:00",
     "entered_by": null,
     "id": "9a6d80ad-363d-4ad0-bca9-7034ba9b2fc9",
@@ -11268,6 +11286,24 @@
     "week_label": "Week 12"
   },
   {
+    "created_at": "2026-12-08T01:25:17.050995+00:00",
+    "entered_by": "afadabfe-5fd5-4053-b6da-af7049d2be28",
+    "id": "cd3b63ba-a2fc-4c72-8f95-4d149157e22e",
+    "played_on": "2026-12-07",
+    "season": "2026-27",
+    "team1_player1": "a2883f9c-7008-4726-b950-b6e74db75794",
+    "team1_player2": "bf04312c-c333-43d8-8286-e9b4b8571a89",
+    "team1_set1": 6,
+    "team1_set2": 6,
+    "team1_set3": null,
+    "team2_player1": "3cabc3ee-cd64-48f1-a712-78ce17ee3442",
+    "team2_player2": "e242608b-cf43-4efa-a7a0-03cf032cd204",
+    "team2_set1": 4,
+    "team2_set2": 3,
+    "team2_set3": null,
+    "week_label": "Week 9"
+  },
+  {
     "created_at": "2026-03-09T22:18:35.67382+00:00",
     "entered_by": null,
     "id": "cd910a7a-444d-4b13-b6dc-69e9caefdda9",
@@ -11896,6 +11932,24 @@
     "team2_set2": 4,
     "team2_set3": null,
     "week_label": "Week 20"
+  },
+  {
+    "created_at": "2026-12-08T02:05:20.65254+00:00",
+    "entered_by": "fd139b77-891a-4e38-beb0-86de22a31ebe",
+    "id": "d74a1e9a-0d76-459b-853b-87c9748e5aad",
+    "played_on": "2026-12-07",
+    "season": "2026-27",
+    "team1_player1": "a5dab49e-a0fe-47e8-a015-4a782172b63e",
+    "team1_player2": "a676a7e1-3b6b-4f82-8461-80d4289f7a4e",
+    "team1_set1": 2,
+    "team1_set2": 6,
+    "team1_set3": 3,
+    "team2_player1": "fd139b77-891a-4e38-beb0-86de22a31ebe",
+    "team2_player2": "a626833d-205d-4373-9bc9-91395fe54edb",
+    "team2_set1": 6,
+    "team2_set2": 3,
+    "team2_set3": 6,
+    "week_label": "Week 9"
   },
   {
     "created_at": "2026-03-10T15:38:02.130932+00:00",

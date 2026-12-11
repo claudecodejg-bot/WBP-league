@@ -1,16 +1,16 @@
 {
   "source": "https://htmrvfkaudpevmzgteyh.supabase.co/rest/v1",
   "tables": {
-    "matches": 804,
+    "matches": 807,
     "member_seasons": 318,
     "members": 68,
-    "scheduled_courts": 11,
-    "scheduled_matches": 3,
+    "scheduled_courts": 16,
+    "scheduled_matches": 4,
     "season_awards": 48,
     "settle_marks": 0,
-    "vinnys": 17,
-    "wager_counters": 2,
+    "vinnys": 24,
+    "wager_counters": 4,
     "wager_fills": 18,
-    "wager_offers": 33
+    "wager_offers": 39
   }
 }
