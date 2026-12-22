@@ -26,6 +26,19 @@
     "win_open_cents": 1000
   },
   {
+    "court_id": "19d74a89-270b-41db-9c6c-880c726f2cc3",
+    "created_at": "2026-12-21T22:00:34.433132+00:00",
+    "id": "1dfe435c-3b93-41c3-8425-af6fa4c06895",
+    "offered_by": "3121f5d6-90ba-45a6-a99c-e50c9d8f31f1",
+    "risk_cents": 500,
+    "risk_open_cents": 500,
+    "season": "2026-27",
+    "side": 2,
+    "status": "open",
+    "win_cents": 1000,
+    "win_open_cents": 1000
+  },
+  {
     "court_id": "1323eeb4-85d7-46bc-9941-9b163d132c22",
     "created_at": "2026-12-10T17:48:43.326341+00:00",
     "id": "23a5055a-1bb7-4b81-b8f3-d46546a6068a",
@@ -122,12 +135,12 @@
     "id": "34b26773-2908-4e2f-8e87-3e64934b89fb",
     "offered_by": "3121f5d6-90ba-45a6-a99c-e50c9d8f31f1",
     "risk_cents": 1000,
-    "risk_open_cents": 1000,
+    "risk_open_cents": 500,
     "season": "2026-27",
     "side": 2,
     "status": "open",
     "win_cents": 1000,
-    "win_open_cents": 1000
+    "win_open_cents": 500
   },
   {
     "court_id": "368ab8af-13e9-4f5d-af64-766e84bcb043",
@@ -221,6 +234,19 @@
     "win_open_cents": 500
   },
   {
+    "court_id": "19d74a89-270b-41db-9c6c-880c726f2cc3",
+    "created_at": "2026-12-19T19:38:30.986078+00:00",
+    "id": "68d8be4d-a0fd-4dff-b424-bc6733847d06",
+    "offered_by": "bf04312c-c333-43d8-8286-e9b4b8571a89",
+    "risk_cents": 500,
+    "risk_open_cents": 500,
+    "season": "2026-27",
+    "side": 2,
+    "status": "open",
+    "win_cents": 500,
+    "win_open_cents": 500
+  },
+  {
     "court_id": "70170e63-e386-417a-973a-fca47ea9d972",
     "created_at": "2026-11-12T15:51:32.555731+00:00",
     "id": "71283867-2250-4d33-abda-509b2c92d955",
@@ -284,6 +310,19 @@
     "status": "open",
     "win_cents": 500,
     "win_open_cents": 500
+  },
+  {
+    "court_id": "cc4c92ff-aec5-4ef1-929d-b10166ea36a9",
+    "created_at": "2026-12-21T22:00:13.957536+00:00",
+    "id": "85ffb726-77dc-46e1-bed6-1be961021c97",
+    "offered_by": "3121f5d6-90ba-45a6-a99c-e50c9d8f31f1",
+    "risk_cents": 500,
+    "risk_open_cents": 500,
+    "season": "2026-27",
+    "side": 1,
+    "status": "open",
+    "win_cents": 1000,
+    "win_open_cents": 1000
   },
   {
     "court_id": "93701709-7ce1-4aac-b4d6-f0232e68e294",
@@ -421,12 +460,25 @@
     "id": "adff5c1b-e88e-48c5-a78f-3684fc19bd82",
     "offered_by": "3121f5d6-90ba-45a6-a99c-e50c9d8f31f1",
     "risk_cents": 1000,
-    "risk_open_cents": 1000,
+    "risk_open_cents": 500,
     "season": "2026-27",
     "side": 1,
     "status": "open",
     "win_cents": 1000,
-    "win_open_cents": 1000
+    "win_open_cents": 500
+  },
+  {
+    "court_id": "cc4c92ff-aec5-4ef1-929d-b10166ea36a9",
+    "created_at": "2026-12-19T19:39:12.733395+00:00",
+    "id": "b24c8c1d-226d-4785-9732-d461aaa25910",
+    "offered_by": "bf04312c-c333-43d8-8286-e9b4b8571a89",
+    "risk_cents": 500,
+    "risk_open_cents": 500,
+    "season": "2026-27",
+    "side": 1,
+    "status": "open",
+    "win_cents": 500,
+    "win_open_cents": 500
   },
   {
     "court_id": "70170e63-e386-417a-973a-fca47ea9d972",
@@ -529,6 +581,19 @@
     "season": "2026-27",
     "side": 1,
     "status": "void",
+    "win_cents": 1000,
+    "win_open_cents": 1000
+  },
+  {
+    "court_id": "93701709-7ce1-4aac-b4d6-f0232e68e294",
+    "created_at": "2026-12-21T22:00:25.806098+00:00",
+    "id": "e620408f-a251-4172-84b5-8bb5bd210831",
+    "offered_by": "3121f5d6-90ba-45a6-a99c-e50c9d8f31f1",
+    "risk_cents": 500,
+    "risk_open_cents": 500,
+    "season": "2026-27",
+    "side": 1,
+    "status": "open",
     "win_cents": 1000,
     "win_open_cents": 1000
   },
