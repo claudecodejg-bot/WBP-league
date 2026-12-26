@@ -54,11 +54,11 @@
     keeps running until the money changes hands and someone clears it.
   </p>
 
-  <div id="settle-flash" hidden></div>
+  <div id="settle-flash" aria-live="polite" hidden></div>
 
   <div id="settle-container">
     <div class="loading-state">
-      <div class="loading-spinner"></div>
+      <div class="spinner"></div>
       <p>Loading&hellip;</p>
     </div>
   </div>
@@ -76,7 +76,7 @@
 
 <script type="module">
   import { initNav, getCurrentMember } from './js/auth.js?v=81b26575'
-  import { loadSettle } from './js/settle.js?v=798dfc81'
+  import { loadSettle } from './js/settle.js?v=0da56b65'
 
   ;(async () => {
     initNav('settle')

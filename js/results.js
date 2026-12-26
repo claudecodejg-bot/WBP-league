@@ -2,9 +2,9 @@
 //  Results page logic
 // =============================================
 
-import { supabase, connectionErrorHtml } from './supabase-client.js?v=2d21059e'
+import { supabase, connectionErrorHtml, escapeHtml } from './supabase-client.js?v=2d21059e'
 import { CURRENT_SEASON } from './config.js?v=9754fcfe'
-import { isWinner, matchScore, fmt, winnerFirst } from './scoring.js?v=92d77b60'
+import { isWinner, matchScore, fmt, winnerFirst } from './scoring.js?v=022219bb'
 
 // Members + all matches are fetched once and cached, so switching seasons
 // re-renders instantly from memory. Pass { refresh: true } after inserting
@@ -45,7 +45,7 @@ function enteredByLine(m) {
   const when = m.created_at
     ? new Date(m.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     : null
-  return `<div class="match-entered-by">Entered by ${name}${when ? ` on ${when}` : ''}</div>`
+  return `<div class="match-entered-by">Entered by ${escapeHtml(name)}${when ? ` on ${when}` : ''}</div>`
 }
 
 /**
@@ -138,7 +138,7 @@ export async function loadResults(season = CURRENT_SEASON, { refresh = false } =
   for (const [weekLabel, weekMatches] of Object.entries(weeks)) {
     const date = new Date(weekMatches[0].played_on + 'T00:00:00')
     const dateStr = date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-    html += `<div class="week-section"><div class="week-label">${weekLabel} &mdash; ${dateStr}</div>`
+    html += `<div class="week-section"><div class="week-label">${escapeHtml(weekLabel)} &mdash; ${dateStr}</div>`
 
     for (const m of weekMatches) {
       const t1won = isWinner(m.team1_set1, m.team1_set2, m.team1_set3, m.team2_set1, m.team2_set2, m.team2_set3)
@@ -148,13 +148,13 @@ export async function loadResults(season = CURRENT_SEASON, { refresh = false } =
       const t2score = matchScore(m.team2_set1, m.team2_set2, m.team2_set3, m.team1_set1, m.team1_set2, m.team1_set3)
 
       const t1names = [
-        m.team1_player1 && memberMap[m.team1_player1] ? `<a href="player.html?id=${m.team1_player1}" class="player-link">${memberMap[m.team1_player1]}</a>` : null,
-        m.team1_player2 && memberMap[m.team1_player2] ? `<a href="player.html?id=${m.team1_player2}" class="player-link">${memberMap[m.team1_player2]}</a>` : null
-      ].filter(Boolean).join(' & ')
+        m.team1_player1 && memberMap[m.team1_player1] ? `<a href="player.html?id=${m.team1_player1}" class="player-link">${escapeHtml(memberMap[m.team1_player1])}</a>` : null,
+        m.team1_player2 && memberMap[m.team1_player2] ? `<a href="player.html?id=${m.team1_player2}" class="player-link">${escapeHtml(memberMap[m.team1_player2])}</a>` : null
+      ].filter(Boolean).join(' &amp; ')
       const t2names = [
-        m.team2_player1 && memberMap[m.team2_player1] ? `<a href="player.html?id=${m.team2_player1}" class="player-link">${memberMap[m.team2_player1]}</a>` : null,
-        m.team2_player2 && memberMap[m.team2_player2] ? `<a href="player.html?id=${m.team2_player2}" class="player-link">${memberMap[m.team2_player2]}</a>` : null
-      ].filter(Boolean).join(' & ')
+        m.team2_player1 && memberMap[m.team2_player1] ? `<a href="player.html?id=${m.team2_player1}" class="player-link">${escapeHtml(memberMap[m.team2_player1])}</a>` : null,
+        m.team2_player2 && memberMap[m.team2_player2] ? `<a href="player.html?id=${m.team2_player2}" class="player-link">${escapeHtml(memberMap[m.team2_player2])}</a>` : null
+      ].filter(Boolean).join(' &amp; ')
 
       // Winner on the left, scores from their side: "6-3, 6-4", never
       // "3-6, 4-6". An undecided match keeps the order it was entered in.

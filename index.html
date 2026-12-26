@@ -186,8 +186,8 @@
 <script type="module">
   import { initNav, getCurrentMember } from './js/auth.js?v=81b26575'
   import { supabase, escapeHtml as esc } from './js/supabase-client.js?v=2d21059e'
-  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, BREAKING_NEWS, HOLIDAY_BANNER, AVAILABILITY_END } from './js/config.js?v=9754fcfe'
-  import { computeCurrentSeasonStats, isWinner, fmt, winnerFirst } from './js/scoring.js?v=92d77b60'
+  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, ELIGIBILITY_START, BREAKING_NEWS, HOLIDAY_BANNER, AVAILABILITY_END } from './js/config.js?v=9754fcfe'
+  import { computeCurrentSeasonStats, applyEligibility, isWinner, fmt, winnerFirst } from './js/scoring.js?v=022219bb'
   import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=6ac53a91'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   import { currentWriteup, writeupHtml } from './js/writeups.js?v=defd77a3'
@@ -653,10 +653,15 @@
   function inSeasonHero(current, prior, rosterRows, nameById) {
     // Standings order: season average, seeded from last season early on.
     const rosterIds = rosterRows.filter(r => r.season === CURRENT_SEASON).map(r => r.member_id)
-    const table = rosterIds
+    const rawTable = rosterIds
       .map(id => ({ name: nameById[id] || '?', ...computeCurrentSeasonStats(id, current, prior) }))
       .filter(r => r.matchesPlayed > 0)
-      .sort((a, b) => (b.seasonAvg ?? -Infinity) - (a.seasonAvg ?? -Infinity))
+      .sort((a, b) => (b.seasonAvg ?? -Infinity) - (a.seasonAvg ?? -Infinity) || b.wins - a.wins)
+    // Apply the same first-place eligibility rule as standings.html once it is
+    // active, so the home page never crowns a different #1 than the table.
+    const table = Date.now() >= ELIGIBILITY_START.getTime()
+      ? applyEligibility(rawTable, { live: true }).data
+      : rawTable
 
     const leader   = table[0]
     const weeks    = [...new Set(current.map(m => m.week_label).filter(Boolean))]

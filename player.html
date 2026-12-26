@@ -77,7 +77,7 @@
   import { initNav } from './js/auth.js?v=81b26575'
   import { supabase, connectionErrorHtml } from './js/supabase-client.js?v=2d21059e'
   import { CURRENT_SEASON } from './js/config.js?v=9754fcfe'
-  import { computeMemberStats, computeCurrentSeasonStats, isWinner, matchScore, seasonAverage, fmt } from './js/scoring.js?v=92d77b60'
+  import { computeMemberStats, computeCurrentSeasonStats, isWinner, matchScore, seasonAverage, fmt } from './js/scoring.js?v=022219bb'
   initNav('player')
 
   const seasonSelect   = document.getElementById('season-select')
@@ -351,7 +351,9 @@
         </div>
         ${streakBadge ? `<div class="streak-row">Current streak: ${streakBadge}</div>` : ''}
         ${(() => {
-          const chronological = [...stats.matchScores].reverse()
+          // Both computeCurrentSeasonStats and computeMemberStats return
+          // matchScores oldest-first (chronological).
+          const chronological = stats.matchScores
           const avgPts = chronological.map((_, i) => seasonAverage(chronological.slice(0, i + 1)))
           const chartLabel = _activeSeason === 'all' ? 'Career Average' : 'Season Average'
           return buildSparkline(avgPts, chartLabel) + buildSparkline(chronological, 'Match Scores')

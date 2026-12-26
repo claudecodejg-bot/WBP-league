@@ -78,8 +78,8 @@
 <script type="module">
   import { initNav } from './js/auth.js?v=81b26575'
   import { supabase, connectionErrorHtml, escapeHtml } from './js/supabase-client.js?v=2d21059e'
-  import { CURRENT_SEASON, ELIGIBILITY_START, MIN_RANKED_MATCHES } from './js/config.js?v=9754fcfe'
-  import { computeMemberStats, computeCurrentSeasonStats, isWinner, fmt } from './js/scoring.js?v=92d77b60'
+  import { CURRENT_SEASON, ELIGIBILITY_START } from './js/config.js?v=9754fcfe'
+  import { computeMemberStats, computeCurrentSeasonStats, applyEligibility, isWinner, fmt } from './js/scoring.js?v=022219bb'
   import { fetchVinnys, leaderboard, nightsHeld, fetchRecordedTotals, boardFromTotals,
            fetchAllRecordedTotals, allTimeBoard } from './js/vinnys.js?v=6ac53a91'
   import { fetchPaddleHomie, homieBoard } from './js/homie.js?v=22d405a8'
@@ -157,10 +157,10 @@
   function daysSince(dateStr) {
     if (!dateStr) return '—'
     const days = Math.floor((Date.now() - new Date(dateStr + 'T00:00:00').getTime()) / 86400000)
-    const week = Math.floor(days / 7) + 1
-    if (week === 1) return 'This Week'
-    if (week === 2) return 'Last Week'
-    return `${week} Weeks ago`
+    if (days < 7) return 'This Week'
+    const weeks = Math.floor(days / 7)
+    if (weeks === 1) return 'Last Week'
+    return `${weeks} Weeks ago`
   }
 
   function sortData(arr) {
@@ -223,7 +223,7 @@
       html += `
         <tr class="${rowClass}">
           <td class="rank">${rankDisplay}</td>
-          <td class="player-name"><a href="player.html?id=${s.id}" class="player-link">${s.name}</a>${ineligBadge} ${streakBadge}</td>
+          <td class="player-name"><a href="player.html?id=${s.id}" class="player-link">${escapeHtml(s.name)}</a>${ineligBadge} ${streakBadge}</td>
           ${yearsCell}
           <td>${s.matchesPlayed}</td>
           <td>${s.wins}</td>
@@ -237,66 +237,12 @@
     return html
   }
 
-  // ── First-place eligibility rule ─────────────────────────
-  // Topping a table takes a minimum number of matches, in a finished season
-  // as much as in one being played. A guest filling in once and winning
-  // 6-0 6-0 scores a perfect 8.00, which had left one-match players sitting
-  // on top of old seasons permanently.
-  //
-  // `live` adds the recency rule, which only means something in the season
-  // under way: in a finished one everybody's last match was years ago.
-  //
-  // Returns null if eligible, or { name, reasons[] } if not.
-  function firstPlaceIneligibility(player, { live }) {
-    const reasons = []
-    if (player.matchesPlayed < MIN_RANKED_MATCHES) {
-      const n = player.matchesPlayed
-      reasons.push(`played only ${n} match${n !== 1 ? 'es' : ''}` +
-                   ` (minimum ${MIN_RANKED_MATCHES} to hold top spot)`)
-    }
-    if (live) {
-      const sixWeeksAgo = new Date()
-      sixWeeksAgo.setDate(sixWeeksAgo.getDate() - 42)
-      const lastDate = player.lastPlayed ? new Date(player.lastPlayed + 'T00:00:00') : null
-      if (!lastDate || lastDate < sixWeeksAgo) {
-        const weeksAgo = lastDate ? Math.floor((Date.now() - lastDate.getTime()) / (7 * 86400000)) : null
-        reasons.push(weeksAgo != null
-          ? `last played ${weeksAgo} week${weeksAgo !== 1 ? 's' : ''} ago (must have played within the past 6 weeks)`
-          : `has not played this season`)
-      }
-    }
-    return reasons.length === 0 ? null : { name: player.name, reasons }
-  }
-
-  // Promotes the first eligible player to the top, marking everyone it
-  // steps over. Walks down rather than swapping once: if the top two are
-  // both short of the minimum, a single swap would promote the other
-  // ineligible player into first, unmarked.
-  function applyEligibility(data, live) {
-    if (data.length < 2) return { data, footnote: '' }
-
-    const skipped = []
-    let winner = -1
-    for (let i = 0; i < data.length; i++) {
-      const why = firstPlaceIneligibility(data[i], { live })
-      if (!why) { winner = i; break }
-      skipped.push(why)
-    }
-
-    // Nobody qualifies — leave the order alone, since reshuffling would
-    // only move one ineligible player above another.
-    if (winner <= 0) return { data, footnote: '' }
-
-    return {
-      data: [
-        data[winner],
-        ...data.slice(0, winner).map(s => ({ ...s, ineligibleFirst: true })),
-        ...data.slice(winner + 1)
-      ],
-      footnote: '<div class="standings-footnote">' +
-        skipped.map(s => `* ${s.name} ${s.reasons.join(' and ')}.`).join('<br>') +
-        '</div>'
-    }
+  // Format eligibility footnote from applyEligibility() skipped records.
+  function eligibilityFootnote(skipped) {
+    if (!skipped || skipped.length === 0) return ''
+    return '<div class="standings-footnote">' +
+      skipped.map(s => `* ${escapeHtml(s.name)} ${s.reasons.join(' and ')}.`).join('<br>') +
+      '</div>'
   }
 
   // An anchor this page does not have when it loads. Every table here is
@@ -335,16 +281,16 @@
     if (_activeSeason === 'all') {
       // Entire History: merge Members + Former Members into one table
       const combined = sortData([..._memberStats, ..._formerMemberStats])
-      const ranked = judge ? applyEligibility(combined, false) : { data: combined, footnote: '' }
+      const ranked = judge ? applyEligibility(combined, { live: false }) : { data: combined, skipped: [] }
       html += '<h2 class="section-title">Members</h2>' + buildTable(ranked.data, { podium: isDefault })
-      html += ranked.footnote
+      html += eligibilityFootnote(ranked.skipped)
     } else {
       let memberData = sortData(_memberStats)
 
       if (judge) {
-        const ranked = applyEligibility(memberData, isLive)
+        const ranked = applyEligibility(memberData, { live: isLive })
         memberData = ranked.data
-        footnote   = ranked.footnote
+        footnote   = eligibilityFootnote(ranked.skipped)
       }
 
       html += '<h2 class="section-title">Members</h2>' + buildTable(memberData, { podium: isDefault })
@@ -756,23 +702,31 @@
   // Both awards for the selected season. Neither takes "Entire History":
   // one is a per-season total and the other a per-season count, and adding
   // them across 19 years would say nothing.
+  // Guard against stale async responses when switching seasons quickly.
+  let _awardSeq = 0
+
   async function refreshAwards() {
+    const seq = ++_awardSeq
+    const season = _activeSeason
     // Entire History gets no Paddle Homie -- it is a count of weeks made
     // available, and summing it over 19 years says nothing. Vinny's does
     // carry over: nights out are nights out whatever year they happened.
-    if (_activeSeason === 'all') {
+    if (season === 'all') {
       _homie = []
       _vinnysRecorded = []
       _wager = { picks: [], nets: [] }
-      _vinnysAllTime = await fetchAllRecordedTotals()
+      const allTime = await fetchAllRecordedTotals()
+      if (seq !== _awardSeq) return
+      _vinnysAllTime = allTime
       renderTables()
       return
     }
     const [homie, recorded, wager] = await Promise.all([
-      fetchPaddleHomie(_activeSeason),
-      fetchRecordedTotals(_activeSeason),
-      fetchWagerAwards(_activeSeason)
+      fetchPaddleHomie(season),
+      fetchRecordedTotals(season),
+      fetchWagerAwards(season)
     ])
+    if (seq !== _awardSeq) return
     _homie = homie
     _vinnysRecorded = recorded
     _wager = wager

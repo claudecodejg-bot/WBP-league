@@ -2,7 +2,7 @@
 //  Scoring calculations — shared across pages
 // =============================================
 
-import { MIN_SEED_MATCHES } from './config.js?v=9754fcfe'
+import { MIN_SEED_MATCHES, MIN_RANKED_MATCHES } from './config.js?v=9754fcfe'
 
 /**
  * Determines if team1 won based on head-to-head set comparison.
@@ -128,7 +128,7 @@ function getPlayerMatchEntries(memberId, matches) {
     if (score == null) continue
     entries.push({ score, won, played_on: m.played_on })
   }
-  return entries.sort((a, b) => (a.played_on < b.played_on ? -1 : 1))
+  return entries.sort((a, b) => (a.played_on < b.played_on ? -1 : a.played_on > b.played_on ? 1 : 0))
 }
 
 /**
@@ -201,7 +201,9 @@ export function computeCurrentSeasonStats(memberId, currentSeasonMatches, priorM
     matchesPlayed: curScores.length,
     wins,
     losses,
+    // Always chronological (oldest first), regardless of query order.
     matchScores:   curScores,
+    lastPlayed:    cur.length ? cur[cur.length - 1].played_on : null,
     seasonAvg:     seasonAverage(avgScores),
     // True while last season's rank is still propping up the average.
     usingRolling4: curScores.length < 4 && seedRank != null,
@@ -211,30 +213,14 @@ export function computeCurrentSeasonStats(memberId, currentSeasonMatches, priorM
 
 /**
  * Given all matches and a member id, computes that member's stats.
+ * matchScores is always returned oldest-first (chronological), matching
+ * computeCurrentSeasonStats().
  */
 export function computeMemberStats(memberId, matches) {
-  const scores = []
-  let wins = 0, losses = 0
-
-  for (const m of matches) {
-    const onTeam1 = m.team1_player1 === memberId || m.team1_player2 === memberId
-    const onTeam2 = m.team2_player1 === memberId || m.team2_player2 === memberId
-    if (!onTeam1 && !onTeam2) continue
-
-    let score
-    if (onTeam1) {
-      score = matchScore(m.team1_set1, m.team1_set2, m.team1_set3, m.team2_set1, m.team2_set2, m.team2_set3)
-      if (score == null) continue
-      if (isWinner(m.team1_set1, m.team1_set2, m.team1_set3, m.team2_set1, m.team2_set2, m.team2_set3)) wins++
-      else losses++
-    } else {
-      score = matchScore(m.team2_set1, m.team2_set2, m.team2_set3, m.team1_set1, m.team1_set2, m.team1_set3)
-      if (score == null) continue
-      if (isWinner(m.team2_set1, m.team2_set2, m.team2_set3, m.team1_set1, m.team1_set2, m.team1_set3)) wins++
-      else losses++
-    }
-    scores.push(score)
-  }
+  const entries = getPlayerMatchEntries(memberId, matches)
+  const scores  = entries.map(e => e.score)
+  const wins    = entries.filter(e => e.won).length
+  const losses  = entries.length - wins
 
   return {
     memberId,
@@ -242,6 +228,66 @@ export function computeMemberStats(memberId, matches) {
     wins,
     losses,
     matchScores: scores,
-    seasonAvg: seasonAverage(scores)
+    lastPlayed:  entries.length ? entries[entries.length - 1].played_on : null,
+    seasonAvg:   seasonAverage(scores)
+  }
+}
+
+/**
+ * First-place eligibility rule shared by Standings and the home page.
+ *
+ * Topping a table takes at least MIN_RANKED_MATCHES matches, in finished
+ * seasons as much as in live ones. `live` also requires a match within the
+ * past 6 weeks (42 days).
+ *
+ * Returns null if eligible, or { name, reasons[] } if not.
+ */
+export function firstPlaceIneligibility(player, { live = false, now = new Date() } = {}) {
+  const reasons = []
+  if (player.matchesPlayed < MIN_RANKED_MATCHES) {
+    const n = player.matchesPlayed
+    reasons.push(`played only ${n} match${n !== 1 ? 'es' : ''}` +
+                 ` (minimum ${MIN_RANKED_MATCHES} to hold top spot)`)
+  }
+  if (live) {
+    const sixWeeksAgo = new Date(now)
+    sixWeeksAgo.setDate(sixWeeksAgo.getDate() - 42)
+    const lastDate = player.lastPlayed ? new Date(player.lastPlayed + 'T00:00:00') : null
+    if (!lastDate || lastDate < sixWeeksAgo) {
+      const weeksAgo = lastDate ? Math.floor((now.getTime() - lastDate.getTime()) / (7 * 86400000)) : null
+      reasons.push(weeksAgo != null
+        ? `last played ${weeksAgo} week${weeksAgo !== 1 ? 's' : ''} ago (must have played within the past 6 weeks)`
+        : 'has not played this season')
+    }
+  }
+  return reasons.length === 0 ? null : { name: player.name, reasons }
+}
+
+/**
+ * Promotes the first eligible player to the top, marking everyone stepped over.
+ * Returns { data, skipped } where skipped is an array of { name, reasons[] }.
+ */
+export function applyEligibility(data, { live = false, now = new Date() } = {}) {
+  if (data.length < 2) return { data, skipped: [] }
+
+  const skipped = []
+  let winner = -1
+  for (let i = 0; i < data.length; i++) {
+    const why = firstPlaceIneligibility(data[i], { live, now })
+    if (!why) { winner = i; break }
+    skipped.push(why)
+  }
+
+  // Nobody qualifies — leave the order alone rather than moving one ineligible
+  // player above another.
+  if (winner <= 0) return { data, skipped: [] }
+
+  return {
+    data: [
+      data[winner],
+      ...data.slice(0, winner).map(s => ({ ...s, ineligibleFirst: true })),
+      ...data.slice(winner + 1)
+    ],
+    skipped
   }
 }

@@ -116,10 +116,11 @@ async function fetchAll() {
                 'poster_risk_cents, taker_risk_cents, winner, amount_cents')
         .eq('season', CURRENT_SEASON)
         .order('played_on', { ascending: false }),
-      // For the side a taker actually backed. The view carries the court
-      // id but not its four players.
+      // For the side a taker actually backed and the night it was played.
+      // played_on is needed so _scores matches the exact night, not an earlier
+      // match between the same four players.
       supabase.from('scheduled_courts')
-        .select('id, t1p1, t1p2, t2p1, t2p2')
+        .select('id, played_on, t1p1, t1p2, t2p1, t2p2')
         .eq('season', CURRENT_SEASON),
       supabase.from('settle_marks')
         .select('settled_through, created_at')
@@ -155,22 +156,39 @@ async function fetchAll() {
 
   _nights = [...new Set(_memberNets.map(r => r.played_on))].sort().reverse()
 
-  // A court and a match are tied together by their four players on a
-  // date, never by court number — see v_court_results. Same rule here, so
-  // a night with a substitution simply finds nothing rather than
-  // attaching the wrong score to a bet.
+  // A court and a match are tied together by the date AND the exact two
+  // partnerships (mirroring v_court_results in add-picks.sql), never by court
+  // number or an unordered 4-player set. A night with a substitution or
+  // swapped partners simply finds nothing rather than attaching the wrong
+  // score to a bet.
   _scores = {}
   if (!matchesRes.error) {
+    const allMatches = matchesRes.data || []
     for (const c of Object.values(_courts)) {
-      const want = [c.t1p1, c.t1p2, c.t2p1, c.t2p2].filter(Boolean).sort().join('|')
-      const hit = (matchesRes.data || []).find(m => {
-        const got = [m.team1_player1, m.team1_player2, m.team2_player1, m.team2_player2]
-          .filter(Boolean).sort().join('|')
-        return got === want
-      })
+      const hit = findMatchingResult(c, allMatches)
       if (hit) _scores[c.id] = scoreLine(hit)
     }
   }
+}
+
+/**
+ * Finds the recorded match corresponding to a scheduled court: same date and
+ * exact same two partnerships (either team1/team2 orientation), matching
+ * v_court_results in add-picks.sql.
+ */
+export function findMatchingResult(court, matches) {
+  if (!court || !court.played_on) return null
+  const pairKey = (a, b) => (a && b ? [a, b].sort().join('|') : null)
+  const ct1 = pairKey(court.t1p1, court.t1p2)
+  const ct2 = pairKey(court.t2p1, court.t2p2)
+  if (!ct1 || !ct2) return null
+
+  return (matches || []).find(m => {
+    if (m.played_on !== court.played_on) return false
+    const mt1 = pairKey(m.team1_player1, m.team1_player2)
+    const mt2 = pairKey(m.team2_player1, m.team2_player2)
+    return (mt1 === ct1 && mt2 === ct2) || (mt1 === ct2 && mt2 === ct1)
+  }) || null
 }
 
 /**

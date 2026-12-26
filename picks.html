@@ -81,10 +81,10 @@
         want to win. Risk $5 to win $10 and you&rsquo;ve offered 2-1.</p>
 
       <h3>Taking one</h3>
-      <p>Each court shows its two teams side by side, and every price sits under
-        the team <strong>you&rsquo;d be backing</strong>. Take it and you&rsquo;re on
-        that team for that amount &mdash; all of it or part of it. Whoever put it
-        up is on the other end, and their name is under the price.</p>
+      <p>Every open price sits on the <strong>Up for grabs</strong> board at the
+        top of the page, grouped by court, naming the team <strong>you&rsquo;d
+        be backing</strong>. Take all of it or part of it, or send a counter at
+        your own price. Whoever put it up is on the other end.</p>
 
       <h3>Settling</h3>
       <p>Nothing is held and no balance is checked. A pick is a promise between
@@ -115,12 +115,12 @@
     </div>
   </dialog>
 
-  <div id="picks-flash" hidden></div>
+  <div id="picks-flash" aria-live="polite" hidden></div>
   <div id="picks-note"></div>
 
   <div id="picks-container">
     <div class="loading-state">
-      <div class="loading-spinner"></div>
+      <div class="spinner"></div>
       <p>Loading&hellip;</p>
     </div>
   </div>
@@ -132,7 +132,7 @@
 
 <script type="module">
   import { initNav, getCurrentMember } from './js/auth.js?v=81b26575'
-  import { loadPicks } from './js/picks.js?v=fb876968'
+  import { loadPicks } from './js/picks.js?v=448e1282'
   import { startHero } from './js/hero.js?v=5f4eef9b'
 
   ;(async () => {
