@@ -90,8 +90,8 @@
   import { supabase, escapeHtml } from './js/supabase-client.js?v=2d21059e'
   import { CURRENT_SEASON, UNOFFICIAL_WEEKS } from './js/config.js?v=9754fcfe'
   import { loadResults, knownSeasons, showEnteredBy, showCorrectButtons, matchById,
-           memberName, findMatch } from './js/results.js?v=a2aebafd'
-  import { matchScore, isWinner, fmt, winnerFirst } from './js/scoring.js?v=92d77b60'
+           memberName, findMatch } from './js/results.js?v=dc84c919'
+  import { matchScore, isWinner, fmt, winnerFirst } from './js/scoring.js?v=022219bb'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   initNav('results')
   startHero(document.querySelector('.page-hero'))
@@ -332,7 +332,8 @@
   function recentCutoff() {
     const d = new Date()
     d.setDate(d.getDate() - 8)
-    return d.toISOString().split('T')[0]
+    const pad = n => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
   }
 
   // Which of the night's scheduled courts are already in the database.
@@ -952,7 +953,7 @@
           ? `${who === 'Somebody else' ? 'Somebody' : who} cleared this night while you had it open. `
             + 'Press "Save anyway" to record yours, or Cancel.'
           : `${who} recorded this night while you had it open — ${now.size} out now. `
-            + 'Press "Save anyway" to replace it with their entry, or Cancel and reopen to see it.'
+            + 'Press "Save anyway" to replace theirs with your entry, or Cancel and reopen to see it.'
         return
       }
     }

@@ -4,25 +4,18 @@
 
 import { supabase, escapeHtml } from './supabase-client.js?v=2d21059e'
 import { CURRENT_SEASON } from './config.js?v=9754fcfe'
-import { upcomingWeeks, isUnofficialWeek } from './season-weeks.js?v=9658b08f'
+import { upcomingWeeks, isUnofficialWeek, toISODate } from './season-weeks.js?v=9658b08f'
+
+// Remember the options each tally container was rendered with ({ limit, copy })
+// so post-save refreshes preserve member limits and admin Copy buttons.
+const _tallyOpts = new WeakMap()
 
 /**
- * Returns the Monday of the week containing `date`.
- */
-function getMonday(date) {
-  const d = new Date(date)
-  const day = d.getDay()
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1)
-  d.setDate(diff)
-  d.setHours(0, 0, 0, 0)
-  return d
-}
-
-/**
- * Formats a Date as YYYY-MM-DD for Supabase queries.
+ * Formats a Date as local YYYY-MM-DD for Supabase queries.
+ * (Using toISOString() shifts UTC+ timezones back to Sunday.)
  */
 function toISO(date) {
-  return date.toISOString().split('T')[0]
+  return toISODate(date)
 }
 
 /**
@@ -172,7 +165,7 @@ export async function loadAvailability(memberId, isAdmin) {
     } else {
       showStatus('Saved', 'saved')
       const tally = document.getElementById('tally-container')
-      if (tally) await loadAvailabilityTally(tally)
+      if (tally) await loadAvailabilityTally(tally, _tallyOpts.get(tally))
     }
 
     if (queued) { queued = false; saveNow() }
@@ -303,7 +296,10 @@ async function copyText(text) {
  * is in on Monday, without publishing everyone's answers for the next
  * three months. Admin passes no limit and gets the lot.
  */
-export async function loadAvailabilityTally(container, { limit = null, copy = false } = {}) {
+export async function loadAvailabilityTally(container, opts) {
+  const effective = opts !== undefined ? opts : (_tallyOpts.get(container) || {})
+  _tallyOpts.set(container, effective)
+  const { limit = null, copy = false } = effective
   const weeks = limit ? upcomingWeeks().slice(0, limit) : upcomingWeeks()
   const weekKeys = weeks.map(toISO)
 
@@ -342,9 +338,9 @@ export async function loadAvailabilityTally(container, { limit = null, copy = fa
                             data-week="${key}">Copy for text</button>` : ''}
         </div>
         <div class="tally-rows">
-          <div class="tally-yes">✓ ${yesNames.length} available${yesNames.length ? ': ' + yesNames.join(', ') : ''}</div>
-          ${noNames.length ? `<div class="tally-no">✗ ${noNames.length} not available: ${noNames.join(', ')}</div>` : ''}
-          ${pendingNames.length ? `<div class="tally-pending">? ${pendingNames.length} no response: ${pendingNames.join(', ')}</div>` : ''}
+          <div class="tally-yes">✓ ${yesNames.length} available${yesNames.length ? ': ' + yesNames.map(escapeHtml).join(', ') : ''}</div>
+          ${noNames.length ? `<div class="tally-no">✗ ${noNames.length} not available: ${noNames.map(escapeHtml).join(', ')}</div>` : ''}
+          ${pendingNames.length ? `<div class="tally-pending">? ${pendingNames.length} no response: ${pendingNames.map(escapeHtml).join(', ')}</div>` : ''}
         </div>
       </div>
     `
@@ -476,7 +472,8 @@ export async function loadAdminAvailability(container) {
           member_id:    memberId,
           week_start:   weekStart,
           is_available: current === 'yes',
-          note:         null
+          // Preserve any note the member already wrote rather than wiping it.
+          note:         availMap[`${memberId}_${weekStart}`]?.note ?? null
         })
       }
     }
@@ -517,9 +514,9 @@ export async function loadAdminAvailability(container) {
       selects.forEach(sel => { sel.dataset.original = sel.value })
       status.textContent = `Saved ${upserts.length + deletes.length} change${upserts.length + deletes.length !== 1 ? 's' : ''}.`
       status.className   = 'alert alert-success'
-      // Refresh the tally
+      // Refresh the tally, keeping admin options ({ copy: true }) intact.
       const tallyContainer = document.getElementById('tally-container')
-      if (tallyContainer) await loadAvailabilityTally(tallyContainer)
+      if (tallyContainer) await loadAvailabilityTally(tallyContainer, _tallyOpts.get(tallyContainer))
     }
 
     status.classList.remove('hidden')

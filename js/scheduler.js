@@ -4,8 +4,8 @@
 
 import { supabase }                from './supabase-client.js?v=2d21059e'
 import { SEASON_START, CURRENT_SEASON, MIN_SEED_MATCHES } from './config.js?v=9754fcfe'
-import { upcomingWeeks } from './season-weeks.js?v=9658b08f'
-import { computeCurrentSeasonStats, isWinner } from './scoring.js?v=92d77b60'
+import { upcomingWeeks, toISODate } from './season-weeks.js?v=9658b08f'
+import { computeCurrentSeasonStats, isWinner } from './scoring.js?v=022219bb'
 
 // ── Tuning ───────────────────────────────────
 // These were chosen by replaying all 21 seasons of real match history and
@@ -47,7 +47,7 @@ function getMonday(date) {
 }
 
 function toISO(date) {
-  return date.toISOString().split('T')[0]
+  return toISODate(date)
 }
 
 // Whole weeks from an ISO date to the Monday being scheduled. Never less
@@ -426,11 +426,12 @@ function determinePlayers(available, outings, forcedSitOutIds = []) {
     return { playing: rest, sittingOut: stoodDown, forced: stoodDown, tiebreakUsed: false }
   }
 
-  // Of those left, most outings this season sit out.
-  const sorted = [...rest].sort((a, b) => {
-    const diff = (outings[b.id] || 0) - (outings[a.id] || 0)
-    return diff !== 0 ? diff : Math.random() - 0.5
-  })
+  // Of those left, most outings this season sit out. Pre-shuffle with
+  // Fisher-Yates so ties are broken uniformly (Math.random() inside .sort()
+  // is biased and non-transitive), then sort stably by outing count.
+  const sorted = shuffle(rest).sort((a, b) =>
+    (outings[b.id] || 0) - (outings[a.id] || 0)
+  )
 
   const autoSitOut = sorted.slice(0, numSitOut)
   const playing    = sorted.slice(numSitOut)

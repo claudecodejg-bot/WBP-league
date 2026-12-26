@@ -300,6 +300,10 @@
   // ── Render category sections ──────────────────────────────────────────
   const container = document.getElementById('photo-sections')
 
+  // Map cat.id -> the exact display order of photos so lightbox indexes always
+  // match the thumbnails even when collapseOlderThan reorders recent vs older.
+  const orderedPhotosByCat = new Map()
+
   PHOTO_CATEGORIES.forEach(cat => {
     const details = document.createElement('details')
     details.className = 'photo-section'
@@ -340,6 +344,7 @@
       const cutoff = cat.collapseOlderThan
       const recent = cat.photos.filter(p => photoYear(p.caption) >= cutoff)
       const older  = cat.photos.filter(p => photoYear(p.caption) < cutoff)
+      orderedPhotosByCat.set(cat.id, [...recent, ...older])
       bodyHtml = `<div class="gallery-grid">${renderThumbs(recent, cat.id, 0)}</div>`
       if (older.length) {
         bodyHtml += `
@@ -352,6 +357,7 @@
           </details>`
       }
     } else {
+      orderedPhotosByCat.set(cat.id, cat.photos)
       bodyHtml = `<div class="gallery-grid">${renderThumbs(cat.photos, cat.id, 0)}</div>`
     }
 
@@ -439,8 +445,8 @@
     if (!thumb) return
     const catId  = thumb.dataset.cat
     const index  = parseInt(thumb.dataset.index, 10)
-    const cat    = PHOTO_CATEGORIES.find(c => c.id === catId)
-    if (cat) openLightbox(cat.photos, index)
+    const photos = orderedPhotosByCat.get(catId)
+    if (photos) openLightbox(photos, index)
   })
   document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return

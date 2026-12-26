@@ -1,0 +1,293 @@
+// =============================================
+//  WBP League — Automated Verification Suite
+//  Zero dependencies; run with: node --test
+// =============================================
+
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import module from 'node:module'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+
+// Stub the remote esm.sh Supabase import so pure helper functions exported from
+// modules that also import supabase-client.js (e.g. settle.js, vinnys.js,
+// wager-awards.js) can be unit-tested offline without touching production code.
+module.registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith('https://esm.sh/@supabase/supabase-js')) {
+      return { url: 'wbp:supabase-stub', shortCircuit: true }
+    }
+    return nextResolve(specifier, context)
+  },
+  load(url, context, nextLoad) {
+    if (url === 'wbp:supabase-stub') {
+      return {
+        format: 'module',
+        source: 'export function createClient() { return { from() { throw new Error("offline stub") } } }',
+        shortCircuit: true
+      }
+    }
+    return nextLoad(url, context)
+  }
+})
+
+const importMod = rel => import(pathToFileURL(path.join(ROOT, rel)).href)
+
+const scoring     = await importMod('js/scoring.js')
+const seasonWeeks = await importMod('js/season-weeks.js')
+const settle      = await importMod('js/settle.js')
+const vinnys      = await importMod('js/vinnys.js')
+const wagerAwards = await importMod('js/wager-awards.js')
+const config      = await importMod('js/config.js')
+
+// ── 1. Scoring rules ─────────────────────────────────────────────────────
+
+test('isWinner and winnerFirst handle straight sets, 3-setters, and unfinished matches', () => {
+  assert.equal(scoring.isWinner(6, 6, null, 3, 4, null), true)
+  assert.equal(scoring.isWinner(3, 4, null, 6, 6, null), false)
+  assert.equal(scoring.isWinner(4, 6, 6, 6, 3, 2), true)
+
+  // Team 2 won — winnerFirst flips so winner is first
+  const wf = scoring.winnerFirst({
+    team1_set1: 2, team1_set2: 6, team1_set3: 3,
+    team2_set1: 6, team2_set2: 4, team2_set3: 6
+  })
+  assert.equal(wf.decided, true)
+  assert.equal(wf.flip, true)
+  assert.deepEqual(wf.sets, [[6, 2], [4, 6], [6, 3]])
+
+  // Unfinished 1-1 — undecided, keeps original order
+  const unfin = scoring.winnerFirst({
+    team1_set1: 6, team1_set2: 3, team1_set3: null,
+    team2_set1: 4, team2_set2: 6, team2_set3: null
+  })
+  assert.equal(unfin.decided, false)
+  assert.equal(unfin.flip, false)
+})
+
+test('matchScore adjusts 7-6 tiebreaks (6 / 5.5) and caps 7-5 at 6', () => {
+  // 6-0, 6-0 win -> avg 6 + 2 bonus = 8.00
+  assert.equal(scoring.matchScore(6, 6, null, 0, 0, null), 8)
+  // 7-6, 7-5 win -> adjusted [6, 6], avg 6 + 2 = 8.00
+  assert.equal(scoring.matchScore(7, 7, null, 6, 5, null), 8)
+  // 6-7, 5-7 loss -> adjusted [5.5, 5], avg 5.25 (no bonus)
+  assert.equal(scoring.matchScore(6, 5, null, 7, 7, null), 5.25)
+  // Unscored match -> null
+  assert.equal(scoring.matchScore(null, null, null, null, null, null), null)
+})
+
+test('seasonAverage matches league spreadsheet formula', () => {
+  assert.equal(scoring.seasonAverage([]), null)
+  assert.equal(scoring.seasonAverage([7]), 7)
+  // [4, 6, 8]: avg = 6, max+min-2*avg = 12-12 = 0 -> 6
+  assert.equal(scoring.seasonAverage([4, 6, 8]), 6)
+  // [2, 6, 6, 6]: avg = 5, max+min-2*avg = 8-10 = -2 -> 5 - (-2/4) = 5.5
+  assert.equal(scoring.seasonAverage([2, 6, 6, 6]), 5.5)
+})
+
+test('computeMemberStats and computeCurrentSeasonStats both return matchScores oldest-first', () => {
+  // Intentionally pass matches in DESC order (matching Supabase query order)
+  const descMatches = [
+    {
+      season: '2026-27', played_on: '2026-10-26',
+      team1_player1: 'A', team1_player2: 'B', team2_player1: 'C', team2_player2: 'D',
+      team1_set1: 6, team1_set2: 6, team1_set3: null,
+      team2_set1: 0, team2_set2: 0, team2_set3: null // score = 8
+    },
+    {
+      season: '2026-27', played_on: '2026-10-19',
+      team1_player1: 'A', team1_player2: 'B', team2_player1: 'C', team2_player2: 'D',
+      team1_set1: 3, team1_set2: 3, team1_set3: null,
+      team2_set1: 6, team2_set2: 6, team2_set3: null // score = 3
+    },
+    {
+      season: '2026-27', played_on: '2026-10-12',
+      team1_player1: 'A', team1_player2: 'B', team2_player1: 'C', team2_player2: 'D',
+      team1_set1: 1, team1_set2: 1, team1_set3: null,
+      team2_set1: 6, team2_set2: 6, team2_set3: null // score = 1
+    }
+  ]
+
+  const memStats = scoring.computeMemberStats('A', descMatches)
+  const curStats = scoring.computeCurrentSeasonStats('A', descMatches, [])
+
+  assert.deepEqual(memStats.matchScores, [1, 3, 8])
+  assert.deepEqual(curStats.matchScores, [1, 3, 8])
+  assert.equal(memStats.lastPlayed, '2026-10-26')
+  assert.equal(curStats.lastPlayed, '2026-10-26')
+})
+
+test('applyEligibility promotes first eligible leader and records skipped reasons', () => {
+  const now = new Date('2027-02-01T12:00:00')
+  const rows = [
+    { name: 'OneTimer', matchesPlayed: 1, lastPlayed: '2027-01-25', seasonAvg: 8.0 },
+    { name: 'Rusty',    matchesPlayed: 5, lastPlayed: '2026-11-01', seasonAvg: 7.5 },
+    { name: 'Active',   matchesPlayed: 6, lastPlayed: '2027-01-25', seasonAvg: 7.1 },
+    { name: 'Fourth',   matchesPlayed: 6, lastPlayed: '2027-01-25', seasonAvg: 6.5 }
+  ]
+
+  const { data, skipped } = scoring.applyEligibility(rows, { live: true, now })
+  assert.equal(data[0].name, 'Active')
+  assert.equal(data[1].name, 'OneTimer')
+  assert.equal(data[1].ineligibleFirst, true)
+  assert.equal(data[2].name, 'Rusty')
+  assert.equal(data[2].ineligibleFirst, true)
+  assert.equal(skipped.length, 2)
+
+  // Finished season (live: false) ignores recency — Rusty has 5 matches and wins
+  const past = scoring.applyEligibility(rows, { live: false, now })
+  assert.equal(past.data[0].name, 'Rusty')
+  assert.equal(past.skipped.length, 1)
+})
+
+// ── 2. Settle court-to-match matching ────────────────────────────────────
+
+test('findMatchingResult requires exact played_on date and exact partnerships', () => {
+  const court = {
+    id: 'c1', played_on: '2026-11-16',
+    t1p1: 'A', t1p2: 'B', t2p1: 'C', t2p2: 'D'
+  }
+  const wrongDate = {
+    id: 'm1', played_on: '2026-10-19',
+    team1_player1: 'A', team1_player2: 'B', team2_player1: 'C', team2_player2: 'D'
+  }
+  const swappedPartners = {
+    id: 'm2', played_on: '2026-11-16',
+    team1_player1: 'A', team1_player2: 'C', team2_player1: 'B', team2_player2: 'D'
+  }
+  const exactReversedSides = {
+    id: 'm3', played_on: '2026-11-16',
+    team1_player1: 'D', team1_player2: 'C', team2_player1: 'B', team2_player2: 'A'
+  }
+
+  assert.equal(settle.findMatchingResult(court, [wrongDate, swappedPartners]), null)
+  assert.equal(
+    settle.findMatchingResult(court, [wrongDate, swappedPartners, exactReversedSides])?.id,
+    'm3'
+  )
+})
+
+// ── 3. Local date formatting ─────────────────────────────────────────────
+
+test('toISODate formats local calendar date without UTC drift', () => {
+  const localMidnight = new Date(2026, 9, 12, 0, 0, 0) // Oct 12 2026 00:00 local
+  assert.equal(seasonWeeks.toISODate(localMidnight), '2026-10-12')
+  const localLateNight = new Date(2026, 9, 12, 23, 59, 0) // Oct 12 2026 23:59 local
+  assert.equal(seasonWeeks.toISODate(localLateNight), '2026-10-12')
+})
+
+// ── 4. Wager awards & Vinny's helpers ────────────────────────────────────
+
+test('wagerRows and wagerBoards rank King, Action, and Market Maker accurately', () => {
+  const picks = [
+    { offer_id: 'o1', poster: 'A', taker: 'B', poster_risk_cents: 1000, taker_risk_cents: 1000 },
+    { offer_id: 'o2', poster: 'A', taker: 'C', poster_risk_cents: 500,  taker_risk_cents: 1000 }
+  ]
+  const nets = [
+    { member_id: 'A', net_cents: 2000 },
+    { member_id: 'B', net_cents: -1000 },
+    { member_id: 'C', net_cents: -1000 }
+  ]
+  const rows = wagerAwards.wagerRows({ picks, nets }, { A: 'Alice', B: 'Bob', C: 'Carl' })
+  const boards = wagerAwards.wagerBoards(rows)
+
+  assert.equal(boards.king.leaders[0].name, 'Alice')
+  assert.equal(boards.action.leaders[0].name, 'Alice')
+  assert.equal(boards.maker.leaders[0].name, 'Alice')
+  assert.equal(boards.maker.leaders[0].offers, 2)
+  assert.equal(wagerAwards.money(1250), '$12.50')
+  assert.equal(wagerAwards.money(2000), '$20')
+})
+
+test('vinnys allTimeBoard prefers recorded totals over night rows and filters Forfeit', () => {
+  const built = vinnys.allTimeBoard({
+    nightRows: [
+      { played_on: '2025-11-01', member_id: 'A' }, // covered by recorded 2025-26 -> ignored
+      { played_on: '2026-11-02', member_id: 'A' }, // 2026-27 -> counted (+1)
+      { played_on: '2026-11-02', member_id: 'F' }  // Forfeit -> filtered out
+    ],
+    recorded: [
+      { season: '2025-26', member_id: 'A', vinnys_nights: 5 }
+    ],
+    seasonByDate: { '2025-11-01': '2025-26', '2026-11-02': '2026-27' },
+    nameById: { A: 'Alice', F: 'Forfeit' }
+  })
+  assert.deepEqual(built.board, [{ id: 'A', nights: 6, name: 'Alice' }])
+  assert.deepEqual(built.seasons, ['2025-26', '2026-27'])
+})
+
+// ── 5. Real league history replay (backups/matches.json) ─────────────────
+
+test('real backups/matches.json replays cleanly with valid averages and chronological scores', () => {
+  const matches = JSON.parse(fs.readFileSync(path.join(ROOT, 'backups/matches.json'), 'utf8'))
+  const members = JSON.parse(fs.readFileSync(path.join(ROOT, 'backups/members.json'), 'utf8'))
+  assert.ok(matches.length >= 800, `expected 800+ historical matches, got ${matches.length}`)
+
+  const current = matches.filter(m => m.season === config.CURRENT_SEASON)
+  const prior   = matches.filter(m => m.season !== config.CURRENT_SEASON)
+
+  // Check DESC-ordered copy mirrors how player.html and standings.html load matches
+  const descCurrent = [...current].sort((a, b) => b.played_on.localeCompare(a.played_on))
+
+  for (const m of members) {
+    const stats = scoring.computeCurrentSeasonStats(m.id, descCurrent, prior)
+    assert.equal(stats.matchScores.length, stats.matchesPlayed)
+    assert.equal(stats.wins + stats.losses, stats.matchesPlayed)
+    if (stats.seasonAvg !== null) {
+      assert.ok(Number.isFinite(stats.seasonAvg), `non-finite avg for ${m.full_name}`)
+      assert.ok(stats.seasonAvg >= 0 && stats.seasonAvg <= 8, `out-of-range avg for ${m.full_name}: ${stats.seasonAvg}`)
+    }
+  }
+})
+
+// ── 6. Static site & syntax sanity checks ────────────────────────────────
+
+test('HTML and JS files have no ghost spinner classes, UTC date bugs, or broken local references', () => {
+  const htmlFiles = fs.readdirSync(ROOT).filter(f => f.endsWith('.html')).sort()
+  const jsFiles   = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).sort()
+
+  for (const f of htmlFiles) {
+    const text = fs.readFileSync(path.join(ROOT, f), 'utf8')
+    assert.ok(!text.includes('loading-spinner'), `${f} still references undefined .loading-spinner`)
+    assert.ok(!text.includes("toISOString().split('T')[0]"), `${f} still uses UTC toISOString() date slicing`)
+
+    // Strip inline <script> bodies before scanning HTML href/src attributes so
+    // JS template strings like src="${esc(b.src)}" aren't treated as paths.
+    const markupOnly = text.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, tag =>
+      tag.match(/^<script\b[^>]*>/i)[0] + '</script>'
+    )
+    for (const m of markupOnly.matchAll(/(?:href|src)="([^"#?]+)(?:\?[^"]*)?"/g)) {
+      const ref = m[1]
+      if (!ref || /^(https?:|mailto:|data:|javascript:|#)/i.test(ref)) continue
+      assert.ok(fs.existsSync(path.join(ROOT, ref)), `${f} references missing local file: ${ref}`)
+    }
+
+    // Syntax-check every inline <script type="module"> block with Node
+    for (const m of text.matchAll(/<script\s+type="module">([\s\S]*?)<\/script>/gi)) {
+      const src = m[1]
+      const tmp = path.join('/tmp', `wbp-syntax-${f}.mjs`)
+      fs.writeFileSync(tmp, src, 'utf8')
+      try {
+        execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' })
+      } finally {
+        fs.unlinkSync(tmp)
+      }
+    }
+  }
+
+  for (const f of jsFiles) {
+    const full = path.join(ROOT, 'js', f)
+    const text = fs.readFileSync(full, 'utf8')
+    assert.ok(!text.includes("toISOString().split('T')[0]"), `js/${f} still uses UTC toISOString() date slicing`)
+    // Syntax check every JS file with node --check
+    execFileSync(process.execPath, ['--check', full], { stdio: 'pipe' })
+  }
+
+  // stamp-assets.py must report 0 files needing updates
+  const stampOut = execFileSync('python3', [path.join(ROOT, 'scripts/stamp-assets.py')], { encoding: 'utf8' })
+  assert.match(stampOut, /0 file\(s\) updated/, `asset fingerprints are out of date:\n${stampOut}`)
+})

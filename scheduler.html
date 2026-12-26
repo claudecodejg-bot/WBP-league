@@ -106,9 +106,10 @@
 <script type="module">
   import { requireLogin, getCurrentMember, initNav } from './js/auth.js?v=81b26575'
   import { generateSchedule, getUpcomingWeeks, formatWeekLabel, getSubCandidates,
-         getPoolRatings, saveSubRating } from './js/scheduler.js?v=d2162afe'
+         getPoolRatings, saveSubRating } from './js/scheduler.js?v=77cfe037'
   import { supabase } from './js/supabase-client.js?v=2d21059e'
   import { MIN_SEED_MATCHES, CURRENT_SEASON } from './js/config.js?v=9754fcfe'
+  import { toISODate } from './js/season-weeks.js?v=9658b08f'
 
   ;(async () => {
     initNav('scheduler')
@@ -132,7 +133,7 @@
     } else {
       weeks.forEach(week => {
         const opt       = document.createElement('option')
-        opt.value       = week.toISOString().split('T')[0]
+        opt.value       = toISODate(week)
         opt.textContent = formatWeekLabel(week)
         select.appendChild(opt)
       })
@@ -329,7 +330,7 @@
       btn.textContent = 'Generating…'
       resultsDiv.innerHTML = `
         <div class="scheduler-loading">
-          <div class="loading-spinner"></div>
+          <div class="spinner"></div>
           <p>Analyzing match history &amp; computing pairings…</p>
         </div>`
 
@@ -443,7 +444,7 @@
       time:     timeInputs[ci].value.trim()     || '7:00 PM'
     }))
 
-    const playedOn  = new Date(weekStart).toISOString().split('T')[0]
+    const playedOn  = toISODate(new Date(weekStart))
     const weekLabel = new Date(weekStart).toLocaleDateString('en-US',
       { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
 

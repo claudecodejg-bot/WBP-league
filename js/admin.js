@@ -2,10 +2,11 @@
 //  Admin panel logic
 // =============================================
 
-import { supabase } from './supabase-client.js?v=2d21059e'
+import { supabase, escapeHtml as esc } from './supabase-client.js?v=2d21059e'
 import { CURRENT_SEASON } from './config.js?v=9754fcfe'
-import { isWinner, matchScore, fmt } from './scoring.js?v=92d77b60'
-import { loadAdminAvailability } from './availability.js?v=2795bf23'
+import { isWinner, matchScore, fmt } from './scoring.js?v=022219bb'
+import { loadAdminAvailability } from './availability.js?v=41cbef2b'
+import { toISODate } from './season-weeks.js?v=9658b08f'
 
 let allMembers = []
 
@@ -33,13 +34,13 @@ export async function initAdmin() {
 function memberOptions(excludeIds = []) {
   return allMembers
     .filter(m => !excludeIds.includes(m.id))
-    .map(m => `<option value="${m.id}">${m.full_name}</option>`)
+    .map(m => `<option value="${esc(m.id)}">${esc(m.full_name)}</option>`)
     .join('')
 }
 
 function renderMatchForm() {
   const container = document.getElementById('match-form-container')
-  const opts = allMembers.map(m => `<option value="${m.id}">${m.full_name}</option>`).join('')
+  const opts = allMembers.map(m => `<option value="${esc(m.id)}">${esc(m.full_name)}</option>`).join('')
 
   container.innerHTML = `
     <div id="form-alert" class="alert hidden"></div>
@@ -51,7 +52,7 @@ function renderMatchForm() {
 
     <div class="form-group">
       <label for="played-on">Date Played</label>
-      <input type="date" id="played-on" required value="${new Date().toISOString().split('T')[0]}">
+      <input type="date" id="played-on" required value="${toISODate(new Date())}">
     </div>
 
     <div class="admin-grid" style="margin-bottom:1rem;">
@@ -227,12 +228,6 @@ function showFormError(msg) {
 let _recent = []
 // The id of the match currently open for editing, or null.
 let _editing = null
-
-function esc(v) {
-  return String(v ?? '').replace(/[&<>"']/g, c => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-  ))
-}
 
 function teamNames(m, side) {
   const map = Object.fromEntries(allMembers.map(x => [x.id, x.full_name]))

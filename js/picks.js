@@ -1280,6 +1280,21 @@ export async function loadPicks(container, member) {
     return
   }
 
+  // Prevents accidental double-taps on mobile from firing duplicate RPCs
+  // while a post, take, cancel, or counter mutation is still in flight.
+  let _busy = false
+  async function runAction(btn, fn) {
+    if (_busy) return
+    _busy = true
+    if (btn) btn.disabled = true
+    try {
+      await fn()
+    } finally {
+      _busy = false
+      if (btn && btn.isConnected) btn.disabled = false
+    }
+  }
+
   // On the DOCUMENT, not on the container. The board is two separate
   // elements — the Take, Pull back and Counter buttons live in
   // #picks-live at the top of the page, the posting panels in
@@ -1315,13 +1330,13 @@ export async function loadPicks(container, member) {
       }
     }
     if (counter) { event.preventDefault(); onCounter(counter.dataset.counter) }
-    if (sendCtr) { event.preventDefault(); await onSendCounter(sendCtr.dataset.sendCounter) }
+    if (sendCtr) { event.preventDefault(); await runAction(sendCtr, () => onSendCounter(sendCtr.dataset.sendCounter)) }
     if (killCtr) { event.preventDefault(); _counterOpen = null; render() }
-    if (accept)  { event.preventDefault(); await onAcceptCounter(accept.dataset.accept) }
-    if (closeC)  { event.preventDefault(); await onCloseCounter(closeC.dataset.closeCounter) }
-    if (post)   { event.preventDefault(); await onPost(post.dataset.post, Number(post.dataset.side)) }
-    if (take)   { event.preventDefault(); await onTake(take.dataset.take) }
-    if (cancel) { event.preventDefault(); await onCancel(cancel.dataset.cancelLevel) }
+    if (accept)  { event.preventDefault(); await runAction(accept,  () => onAcceptCounter(accept.dataset.accept)) }
+    if (closeC)  { event.preventDefault(); await runAction(closeC,  () => onCloseCounter(closeC.dataset.closeCounter)) }
+    if (post)   { event.preventDefault(); await runAction(post,   () => onPost(post.dataset.post, Number(post.dataset.side))) }
+    if (take)   { event.preventDefault(); await runAction(take,   () => onTake(take.dataset.take)) }
+    if (cancel) { event.preventDefault(); await runAction(cancel, () => onCancel(cancel.dataset.cancelLevel)) }
   })
 
   document.addEventListener('input', event => {
