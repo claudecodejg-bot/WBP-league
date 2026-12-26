@@ -1109,6 +1109,7 @@ input:focus, select:focus, textarea:focus {
 .upcoming-header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.6rem;
   margin-bottom: 0.6rem;
 }
@@ -4939,19 +4940,27 @@ footer {
 }
 
 /* ── Admin: Edit Tonight's Schedule modal & triggers ─────────────────── */
+/* Sits on the light --gray-100 page background inside .upcoming-header,
+   so it uses crisp white + dark text/border (matching .upcoming-vinnys). */
 .upcoming-edit-btn {
   margin-left: auto;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: var(--white);
+  color: var(--green-dark);
+  border: 1.5px solid var(--gray-400);
   border-radius: 999px;
-  padding: 0.25rem 0.7rem;
-  font-size: 0.78rem;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  box-shadow: var(--shadow);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
-.upcoming-edit-btn:hover { background: rgba(255, 255, 255, 0.24); }
+.upcoming-edit-btn:hover {
+  background: var(--green-dark);
+  color: var(--white);
+  border-color: var(--green-dark);
+}
 
 .sched-existing-banner {
   display: flex;

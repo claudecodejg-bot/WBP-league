@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://wbpleague.com/scheduler.html">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=1b5f27c2">
+  <link rel="stylesheet" href="css/style.css?v=e5bf2b20">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -113,6 +113,8 @@
   import { MIN_SEED_MATCHES, CURRENT_SEASON } from './js/config.js?v=9754fcfe'
   import { toISODate } from './js/season-weeks.js?v=9658b08f'
   import { openEditScheduleModal, fetchLiveNightSummary } from './js/edit-schedule.js?v=8c75ce81'
+
+  let refreshExistingBanner = null
 
   ;(async () => {
     initNav('scheduler')
@@ -340,6 +342,7 @@
         })
       })
     }
+    refreshExistingBanner = renderExistingBanner
 
     select.addEventListener('change', () => { renderExistingBanner(); renderRatingsPanel(); renderSitOutPicker() })
     renderExistingBanner()
@@ -517,6 +520,9 @@
       b.textContent = i === selIdx ? '✓ Scheduled' : 'Select This Option'
       if (i === selIdx) b.classList.add('btn-success')
     })
+
+    // Show the "Edit Existing Courts" banner immediately without a page reload.
+    if (typeof refreshExistingBanner === 'function') refreshExistingBanner()
   }
 
   // Modal wiring (runs once)
