@@ -127,6 +127,32 @@ export async function initNav(activePage) {
   }
   if (!session) return
 
+  // If the signed-in user is an admin, make sure Scheduler is reachable from
+  // every page's nav (not just availability/picks/settle).
+  try {
+    const { data: member } = await supabase
+      .from('members')
+      .select('is_admin')
+      .eq('auth_id', session.user.id)
+      .single()
+    if (member?.is_admin) {
+      const existing = links.querySelector('a[data-page="scheduler"]')
+      if (existing) {
+        const li = existing.closest('li')
+        if (li && li.style.display === 'none') li.style.display = ''
+      } else {
+        const schedLi = document.createElement('li')
+        const schedA = document.createElement('a')
+        schedA.href = 'scheduler.html'
+        schedA.dataset.page = 'scheduler'
+        schedA.textContent = 'Scheduler'
+        if (activePage === 'scheduler') schedA.classList.add('active')
+        schedLi.appendChild(schedA)
+        links.appendChild(schedLi)
+      }
+    }
+  } catch { /* non-fatal */ }
+
   const li = document.createElement('li')
   li.className = 'nav-auth-item'
 

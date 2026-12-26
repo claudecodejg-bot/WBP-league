@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://wbpleague.com/scheduler.html">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=07b836f9">
+  <link rel="stylesheet" href="css/style.css?v=60a18c75">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -40,7 +40,9 @@
     <li><a href="results.html" data-page="results">Results</a></li>
     <li><a href="player.html" data-page="player">Players</a></li>
     <li><a href="matchups.html" data-page="matchups">Matchups</a></li>
+    <li><a href="photos.html" data-page="photos">Photos</a></li>
     <li><a href="championship.html" data-page="championship">Championship</a></li>
+    <li><a href="golf.html" data-page="golf">Golf</a></li>
     <li><a href="scheduler.html" data-page="scheduler">Scheduler</a></li>
   </ul>
   <button id="nav-hamburger" aria-label="Open menu" aria-expanded="false">&#9776;</button>
@@ -106,9 +108,9 @@
 <footer>Weed Beach Paddle &mdash; the WBP League, Darien CT &middot; &copy; <span id="footer-year"></span></footer>
 
 <script type="module">
-  import { requireLogin, getCurrentMember, initNav } from './js/auth.js?v=0ee8b1bf'
+  import { requireLogin, getCurrentMember, initNav } from './js/auth.js?v=339c5521'
   import { generateSchedule, getUpcomingWeeks, formatWeekLabel, getSubCandidates,
-         getPoolRatings, saveSubRating } from './js/scheduler.js?v=397f4554'
+         getPoolRatings, saveSubRating } from './js/scheduler.js?v=acaa90f7'
   import { supabase, escapeHtml } from './js/supabase-client.js?v=f799637d'
   import { MIN_SEED_MATCHES, CURRENT_SEASON } from './js/config.js?v=9754fcfe'
   import { toISODate } from './js/season-weeks.js?v=9658b08f'
@@ -191,19 +193,35 @@
     // their availability either way, which is what the Homie award counts.
     const steppingAside = new Set()
 
-    async function renderSitOutPicker() {
-      const panel = document.getElementById('sit-out-picker')
-      if (!select.value) { panel.classList.add('hidden'); return }
+    // Shared pool fetch so changing the week or toggling a sub downloads
+    // availability once (not twice), and checking/unchecking sit-outs redraws
+    // synchronously from memory without any network round trip.
+    let _poolCacheKey = null
+    let _poolCache    = null
+    let _poolInFlight = null
 
-      let pool
-      try {
-        pool = await getPoolRatings(new Date(select.value + 'T12:00:00'),
-                                    [...chosenSubs.keys()])
-      } catch (e) {
-        panel.classList.add('hidden')
-        return
-      }
-      if (pool.length === 0) { panel.classList.add('hidden'); return }
+    async function loadPool({ force = false } = {}) {
+      const wk = select.value
+      if (!wk) return []
+      const subIds = [...chosenSubs.keys()]
+      const key = wk + '|' + [...subIds].sort().join(',')
+      if (!force && _poolCacheKey === key && _poolCache) return _poolCache
+      if (!force && _poolCacheKey === key && _poolInFlight) return _poolInFlight
+      _poolCacheKey = key
+      _poolInFlight = getPoolRatings(new Date(wk + 'T12:00:00'), subIds)
+        .then(pool => {
+          if (_poolCacheKey === key) _poolCache = pool
+          return pool
+        })
+        .finally(() => {
+          if (_poolCacheKey === key) _poolInFlight = null
+        })
+      return _poolInFlight
+    }
+
+    function drawSitOutPicker(pool) {
+      const panel = document.getElementById('sit-out-picker')
+      if (!pool || pool.length === 0) { panel.classList.add('hidden'); return }
 
       // Drop anyone no longer in the pool, or the count below goes wrong.
       const ids = new Set(pool.map(p => p.id))
@@ -225,7 +243,7 @@
           ${pool.map(p => `
             <label class="sit-out-pick${steppingAside.has(p.id) ? ' is-out' : ''}">
               <input type="checkbox" data-sit="${p.id}"${steppingAside.has(p.id) ? ' checked' : ''}>
-              <span>${p.name}</span>
+              <span>${escapeHtml(p.name)}</span>
             </label>`).join('')}
         </div>
         <div class="sit-out-maths">
@@ -236,15 +254,29 @@
       panel.querySelectorAll('[data-sit]').forEach(cb =>
         cb.addEventListener('change', () => {
           cb.checked ? steppingAside.add(cb.dataset.sit) : steppingAside.delete(cb.dataset.sit)
-          renderSitOutPicker()
+          drawSitOutPicker(pool)
         }))
+    }
+
+    async function renderSitOutPicker({ force = false } = {}) {
+      const panel = document.getElementById('sit-out-picker')
+      if (!select.value) { panel.classList.add('hidden'); return }
+
+      let pool
+      try {
+        pool = await loadPool({ force })
+      } catch (e) {
+        panel.classList.add('hidden')
+        return
+      }
+      drawSitOutPicker(pool)
     }
 
     // ── Sub ratings ─────────────────────────────────────────────────
     // A sub has no season average, so without a rating the scheduler
     // treats them as exactly mid-table. This shows the real spread of
     // tonight's players so a sub can be placed against actual numbers.
-    async function renderRatingsPanel() {
+    async function renderRatingsPanel({ force = false } = {}) {
       const panel = document.getElementById('sub-ratings')
       if (chosenSubs.size === 0) { panel.classList.add('hidden'); return }
 
@@ -253,10 +285,9 @@
 
       let pool
       try {
-        pool = await getPoolRatings(new Date(select.value + 'T12:00:00'),
-                                    [...chosenSubs.keys()])
+        pool = await loadPool({ force })
       } catch (e) {
-        panel.innerHTML = `<div class="alert alert-error">Could not load ratings: ${e.message}</div>`
+        panel.innerHTML = `<div class="alert alert-error">Could not load ratings: ${escapeHtml(e.message)}</div>`
         return
       }
 
@@ -305,7 +336,7 @@
             await saveSubRating(el.dataset.member, el.value)
           }
           status.textContent = 'Saved'
-          renderRatingsPanel()
+          renderRatingsPanel({ force: true })
         } catch (e) {
           status.textContent = e.message
         }
@@ -337,7 +368,7 @@
         openEditScheduleModal(select.value, {
           onSaved: () => {
             renderExistingBanner()
-            renderSitOutPicker()
+            renderSitOutPicker({ force: true })
           }
         })
       })

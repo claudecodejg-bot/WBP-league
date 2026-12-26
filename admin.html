@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://wbpleague.com/admin.html">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=07b836f9">
+  <link rel="stylesheet" href="css/style.css?v=60a18c75">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -31,15 +31,19 @@
 <body>
 
 <nav>
-  <div class="nav-brand"><img src="wbp-logo.png" alt="WBP" ><span>WBP</span> League</div>
+  <a href="index.html" class="nav-brand"><img src="wbp-logo.png" alt="WBP"><span>WBP</span> League</a>
   <ul class="nav-links">
     <li><a href="availability.html" data-page="availability">Availability</a></li>
     <li><a href="picks.html" data-page="picks">ROCK Wagers</a></li>
     <li><a href="settle.html" data-page="settle">Settle Up</a></li>
     <li><a href="standings.html" data-page="standings">Standings</a></li>
     <li><a href="results.html" data-page="results">Results</a></li>
+    <li><a href="player.html" data-page="player">Players</a></li>
+    <li><a href="matchups.html" data-page="matchups">Matchups</a></li>
     <li><a href="photos.html" data-page="photos">Photos</a></li>
     <li><a href="championship.html" data-page="championship">Championship</a></li>
+    <li><a href="golf.html" data-page="golf">Golf</a></li>
+    <li><a href="scheduler.html" data-page="scheduler">Scheduler</a></li>
     <li><a href="admin.html" data-page="admin">Admin</a></li>
   </ul>
   <button id="nav-hamburger" aria-label="Open menu" aria-expanded="false">&#9776;</button>
@@ -78,7 +82,7 @@
 <footer>Weed Beach Paddle &mdash; the WBP League, Darien CT &middot; &copy; <span id="footer-year"></span></footer>
 
 <script type="module">
-  import { requireAdmin, initNav } from './js/auth.js?v=0ee8b1bf'
+  import { requireAdmin, initNav } from './js/auth.js?v=339c5521'
   import { initAdmin } from './js/admin.js?v=4875a5aa'
 
   async function init() {

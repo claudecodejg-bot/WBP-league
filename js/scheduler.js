@@ -108,18 +108,40 @@ export async function getSubCandidates() {
   return groups
 }
 
+// ── Match history cache ──────────────────────
+// All 800+ matches are fetched ONCE per page load and shared across the
+// sub-ratings panel, the sit-out picker, outing counts, and pairing generation.
+// Deduplicates concurrent in-flight requests too (e.g. when switching weeks).
+let _matchesPromise = null
+const MATCH_SELECT =
+  'id, season, team1_player1, team1_player2, team2_player1, team2_player2,' +
+  'team1_set1, team1_set2, team1_set3,' +
+  'team2_set1, team2_set2, team2_set3,' +
+  'played_on'
+
+async function getCachedAllMatches() {
+  if (!_matchesPromise) {
+    _matchesPromise = fetchAllMatches({ select: MATCH_SELECT }).then(res => {
+      if (res.error) {
+        _matchesPromise = null   // allow retry on next attempt
+        throw new Error('Failed to fetch match history: ' + res.error.message)
+      }
+      return res.data || []
+    }).catch(err => {
+      _matchesPromise = null
+      throw err
+    })
+  }
+  return _matchesPromise
+}
+
 async function getSeasonOutings(memberIds) {
-  const { data, error } = await supabase
-    .from('matches')
-    .select('team1_player1, team1_player2, team2_player1, team2_player2')
-    .gte('played_on', SEASON_START)
-
-  if (error) throw new Error('Failed to fetch outings: ' + error.message)
-
+  const allMatches = await getCachedAllMatches()
   const outings = {}
   memberIds.forEach(id => { outings[id] = 0 })
 
-  for (const m of (data || [])) {
+  for (const m of allMatches) {
+    if (m.played_on < SEASON_START) continue
     for (const p of [m.team1_player1, m.team1_player2, m.team2_player1, m.team2_player2]) {
       if (Object.prototype.hasOwnProperty.call(outings, p)) outings[p]++
     }
@@ -145,15 +167,7 @@ function effectiveScore(stats, rating) {
 }
 
 async function buildHistoryAndScores(playerIds, subRatings = {}) {
-  const { data: allMatches, error } = await fetchAllMatches({
-    select:
-      'id, season, team1_player1, team1_player2, team2_player1, team2_player2,' +
-      'team1_set1, team1_set2, team1_set3,' +
-      'team2_set1, team2_set2, team2_set3,' +
-      'played_on'
-  })
-
-  if (error) throw new Error('Failed to fetch match history: ' + error.message)
+  const allMatches = await getCachedAllMatches()
 
   const idSet         = new Set(playerIds)
   const partnerCount  = {}   // { id: { id: count } }      — for the admin display
@@ -489,14 +503,12 @@ export async function getPoolRatings(weekStart, subIds = []) {
   const ids  = pool.map(p => p.id)
   if (ids.length === 0) return []
 
-  const { data: allMatches } = await fetchAllMatches({
-    select: 'id, season, team1_player1, team1_player2, team2_player1, team2_player2,' +
-            'team1_set1, team1_set2, team1_set3,' +
-            'team2_set1, team2_set2, team2_set3, played_on'
-  })
-  const cur   = (allMatches || []).filter(m => m.played_on >= SEASON_START)
-  const prior = (allMatches || []).filter(m => m.played_on <  SEASON_START)
-  const ratings = await getSubRatings(ids)
+  const [allMatches, ratings] = await Promise.all([
+    getCachedAllMatches(),
+    getSubRatings(ids)
+  ])
+  const cur   = allMatches.filter(m => m.played_on >= SEASON_START)
+  const prior = allMatches.filter(m => m.played_on <  SEASON_START)
 
   return pool.map(p => {
     const stats  = computeCurrentSeasonStats(p.id, cur, prior)

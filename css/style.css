@@ -5220,3 +5220,180 @@ footer {
 .qa-status { font-size: 0.8rem; color: var(--gray-600); min-height: 0; }
 .qa-status-ok  { color: #1b5e2e; font-weight: 600; }
 .qa-status-err { color: #8c1d1d; font-weight: 600; }
+
+/* ── Player highlights & interactive sparklines ─────────────────────── */
+.player-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+}
+.ph-chip {
+  background: var(--gray-100);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  padding: 0.55rem 0.7rem;
+  font-size: 0.85rem;
+  color: var(--gray-800);
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.ph-chip-link:hover {
+  border-color: var(--accent);
+  background: #fff8f5;
+}
+.ph-lbl {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gray-600);
+}
+.ph-sub {
+  font-size: 0.75rem;
+  color: var(--gray-600);
+}
+
+.sparkline-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.sparkline-hint {
+  font-size: 0.72rem;
+  color: var(--gray-600);
+}
+.spark-pt { cursor: pointer; outline: none; }
+.spark-pt:hover .spark-dot,
+.spark-pt:focus .spark-dot,
+.spark-pt.is-selected .spark-dot {
+  r: 6;
+  fill: var(--green-dark);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.sparkline-detail {
+  min-height: 1.35rem;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--gray-700);
+  line-height: 1.4;
+}
+.spark-pill {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #fff;
+  margin-right: 0.25rem;
+}
+.spark-pill-w { background: #2b7a3d; }
+.spark-pill-l { background: #c83333; }
+
+/* ── Matchups: mode tabs & Build a Court (2v2) previewer ────────────── */
+.mu-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.mu-tab {
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--gray-300, #ced4da);
+  background: var(--white);
+  color: var(--gray-700);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.mu-tab.is-active,
+.mu-tab:hover {
+  background: var(--green-dark);
+  color: var(--white);
+  border-color: var(--green-dark);
+}
+.bc-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.75rem;
+  align-items: center;
+}
+.bc-side { display: flex; flex-direction: column; gap: 0.45rem; }
+.bc-side-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--green-dark);
+}
+.bc-vs {
+  font-weight: 800;
+  color: var(--accent);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  text-align: center;
+}
+.bc-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+  flex-wrap: wrap;
+}
+.bc-teams-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+.bc-team-box {
+  background: var(--gray-100);
+  border-radius: var(--radius);
+  padding: 0.75rem 0.9rem;
+}
+.bc-player-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  padding: 0.15rem 0;
+}
+.bc-total-line {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 800;
+  color: var(--green-dark);
+  border-top: 1px solid var(--gray-300, #dee2e6);
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  font-size: 0.92rem;
+}
+.bc-partner-rec {
+  font-size: 0.76rem;
+  color: var(--gray-600);
+  margin-top: 0.25rem;
+}
+.bc-h2h-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.5rem;
+}
+.bc-h2h-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--gray-100);
+  border-radius: var(--radius);
+  padding: 0.45rem 0.7rem;
+  font-size: 0.84rem;
+}
+@media (max-width: 600px) {
+  .bc-grid,
+  .bc-teams-compare { grid-template-columns: 1fr; }
+}

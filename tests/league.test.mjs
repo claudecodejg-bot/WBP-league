@@ -64,6 +64,7 @@ const vinnys      = await importMod('js/vinnys.js')
 const wagerAwards  = await importMod('js/wager-awards.js')
 const editSchedule = await importMod('js/edit-schedule.js')
 const calendar     = await importMod('js/calendar.js')
+const playerStats  = await importMod('js/player-stats.js')
 const supaClient   = await importMod('js/supabase-client.js')
 const config       = await importMod('js/config.js')
 
@@ -375,6 +376,58 @@ test('fetchAllRows pages cleanly past PostgREST 1,000-row ceiling', async () => 
   } finally {
     supaClient.supabase._mockRows = null
   }
+})
+
+test('playerHighlights, playerSeasonRank, and courtPreviewStats compute accurately', () => {
+  const names = { A: 'Alice', B: 'Bob', C: 'Carl', D: 'Dave' }
+  const matches = [
+    {
+      id: 'm1', season: '2026-27', played_on: '2026-10-12', week_label: 'Week 1',
+      team1_player1: 'A', team1_player2: 'B', team2_player1: 'C', team2_player2: 'D',
+      team1_set1: 6, team1_set2: 4, team1_set3: 6,
+      team2_set1: 3, team2_set2: 6, team2_set3: 2
+    },
+    {
+      id: 'm2', season: '2026-27', played_on: '2026-10-19', week_label: 'Week 2',
+      team1_player1: 'A', team1_player2: 'B', team2_player1: 'C', team2_player2: 'D',
+      team1_set1: 6, team1_set2: 6, team1_set3: null,
+      team2_set1: 2, team2_set2: 3, team2_set3: null
+    },
+    {
+      id: 'm3', season: '2026-27', played_on: '2026-10-26', week_label: 'Week 3',
+      team1_player1: 'A', team1_player2: 'C', team2_player1: 'B', team2_player2: 'D',
+      team1_set1: 3, team1_set2: 6, team1_set3: 4,
+      team2_set1: 6, team2_set2: 4, team2_set3: 6
+    }
+  ]
+
+  const hl = playerStats.playerHighlights('A', matches, names)
+  assert.deepEqual(hl.threeSet, { wins: 1, losses: 1, played: 2 })
+  assert.equal(hl.bestPartner.id, 'B')
+  assert.equal(hl.bestPartner.wins, 2)
+  assert.equal(hl.nemesis.id, 'D')
+
+  const members = [
+    { id: 'A', full_name: 'Alice', is_guest: false },
+    { id: 'B', full_name: 'Bob',   is_guest: false },
+    { id: 'C', full_name: 'Carl',  is_guest: false },
+    { id: 'D', full_name: 'Dave',  is_guest: false }
+  ]
+  const memberSeasons = members.map(m => ({ member_id: m.id, season: '2026-27' }))
+  const rankB = playerStats.playerSeasonRank('B', '2026-27', matches, members, memberSeasons, {
+    now: new Date('2026-11-01T12:00:00')
+  })
+  assert.deepEqual(rankB, { rank: 1, total: 4 })
+
+  const pv = playerStats.courtPreviewStats(['A', 'B'], ['C', 'D'], {
+    currentMatches: matches, priorMatches: [], allMatches: matches, nameById: names
+  })
+  assert.equal(pv.team1Record.allTime.wins, 2)
+  assert.equal(pv.team1Record.allTime.losses, 0)
+  assert.equal(pv.h2h.length, 4)
+  const aVsC = pv.h2h.find(r => r.a === 'A' && r.b === 'C')
+  assert.equal(aVsC.aWins, 2)
+  assert.equal(aVsC.bWins, 0)
 })
 
 // ── 6. Static site & syntax sanity checks ────────────────────────────────

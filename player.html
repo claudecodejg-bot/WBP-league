@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/player.html">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=07b836f9">
+  <link rel="stylesheet" href="css/style.css?v=60a18c75">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -58,10 +58,12 @@
   <div class="card">
     <div class="form-group" style="margin-bottom:0;">
       <label for="player-select">Select Player</label>
-      <div style="display:flex;gap:0.5rem;align-items:stretch;">
-        <select id="player-select" style="flex:1;">
+      <div style="display:flex;gap:0.5rem;align-items:stretch;flex-wrap:wrap;">
+        <select id="player-select" style="flex:1;min-width:11rem;">
           <option value="">— Choose a player —</option>
         </select>
+        <button id="my-stats-btn" class="btn btn-secondary hidden"
+                style="white-space:nowrap;">My Stats</button>
         <button id="view-matchups-btn" class="btn btn-secondary" disabled
                 style="white-space:nowrap;">Matchups</button>
       </div>
@@ -74,20 +76,40 @@
 <footer>Weed Beach Paddle &mdash; the WBP League, Darien CT &middot; &copy; <span id="footer-year"></span></footer>
 
 <script type="module">
-  import { initNav } from './js/auth.js?v=0ee8b1bf'
-  import { supabase, fetchAllMatches, connectionErrorHtml } from './js/supabase-client.js?v=f799637d'
+  import { initNav, getCurrentMember } from './js/auth.js?v=339c5521'
+  import { supabase, fetchAllMatches, connectionErrorHtml, escapeHtml } from './js/supabase-client.js?v=f799637d'
   import { CURRENT_SEASON } from './js/config.js?v=9754fcfe'
   import { computeMemberStats, computeCurrentSeasonStats, isWinner, matchScore, seasonAverage, fmt } from './js/scoring.js?v=022219bb'
+  import { playerHighlights, playerSeasonRank } from './js/player-stats.js?v=432e47ee'
+  import { fetchVinnys, fetchRecordedTotals, fetchAllRecordedTotals, allTimeBoard, leaderboard, boardFromTotals } from './js/vinnys.js?v=21ccd786'
+  import { fetchPaddleHomie } from './js/homie.js?v=63cfc34e'
   initNav('player')
 
   const seasonSelect   = document.getElementById('season-select')
   let _activeSeason    = localStorage.getItem('activeSeason') || CURRENT_SEASON
+  let _signedInMember  = null
+  let _vinnysAll       = []
+  let _vinnysRecorded  = []
+  let _homieRows       = []
+  let _awardSeq        = 0
 
-  // "Matchups" button — opens the selected player on the matchups tab.
+  const myStatsBtn  = document.getElementById('my-stats-btn')
   const matchupsBtn = document.getElementById('view-matchups-btn')
-  function syncMatchupsBtn() {
-    matchupsBtn.disabled = !document.getElementById('player-select').value
+  function syncActionBtns() {
+    const sel = document.getElementById('player-select')
+    matchupsBtn.disabled = !sel.value
+    const hasMe = _signedInMember && [...sel.options].some(o => o.value === _signedInMember.id)
+    myStatsBtn.classList.toggle('hidden', !hasMe || sel.value === _signedInMember.id)
   }
+  myStatsBtn.addEventListener('click', () => {
+    if (!_signedInMember) return
+    const sel = document.getElementById('player-select')
+    if ([...sel.options].some(o => o.value === _signedInMember.id)) {
+      sel.value = _signedInMember.id
+      syncActionBtns()
+      showPlayer(_signedInMember.id)
+    }
+  })
   matchupsBtn.addEventListener('click', () => {
     const id = document.getElementById('player-select').value
     if (id) window.location.href = `matchups.html?id=${encodeURIComponent(id)}`
@@ -117,7 +139,29 @@
     localStorage.setItem('activeSeason', _activeSeason)
     document.getElementById('player-container').innerHTML = ''
     loadSeasonData()
+    refreshSeasonAwards()
   })
+
+  async function refreshSeasonAwards() {
+    const seq = ++_awardSeq
+    const season = _activeSeason
+    if (season === 'all') {
+      const rec = await fetchAllRecordedTotals()
+      if (seq !== _awardSeq) return
+      _vinnysRecorded = rec
+      _homieRows = []
+    } else {
+      const [rec, homie] = await Promise.all([
+        fetchRecordedTotals(season),
+        fetchPaddleHomie(season)
+      ])
+      if (seq !== _awardSeq) return
+      _vinnysRecorded = rec
+      _homieRows = homie
+    }
+    const sel = document.getElementById('player-select')
+    if (sel?.value) showPlayer(sel.value, { animate: false })
+  }
 
   // ── Filter cached matches for the season + rebuild player dropdown ──────
   function loadSeasonData() {
@@ -170,31 +214,35 @@
     addGroup('Former Members', formerMembers)
     addGroup('Guests', guests)
 
-    // Restore previously selected player if still present this season
+    // Restore previously selected player, URL ?id=, or signed-in member
     if (prevVal && [...select.options].some(o => o.value === prevVal)) {
       select.value = prevVal
       showPlayer(prevVal)
     } else {
-      // Check URL param (e.g. player.html?id=UUID)
       const preselect = new URLSearchParams(window.location.search).get('id')
       if (preselect && [...select.options].some(o => o.value === preselect)) {
         select.value = preselect
         showPlayer(preselect)
+      } else if (_signedInMember && [...select.options].some(o => o.value === _signedInMember.id)) {
+        select.value = _signedInMember.id
+        showPlayer(_signedInMember.id)
       } else {
         document.getElementById('player-container').innerHTML = ''
       }
     }
-    syncMatchupsBtn()
+    syncActionBtns()
   }
 
   // ── Init ────────────────────────────────────────────────────────────────
   async function init() {
-    let membersRes, seasonsRes, matchesRes
+    let membersRes, seasonsRes, matchesRes, vinnysRows, me
     try {
-      [membersRes, seasonsRes, matchesRes] = await Promise.all([
+      [membersRes, seasonsRes, matchesRes, vinnysRows, me] = await Promise.all([
         supabase.from('members').select('id, full_name, is_guest').order('full_name'),
         supabase.from('member_seasons').select('member_id, season'),
-        fetchAllMatches({ ascending: false })
+        fetchAllMatches({ ascending: false }),
+        fetchVinnys({ since: null }),
+        getCurrentMember().catch(() => null)
       ])
     } catch (err) {
       document.getElementById('player-container').innerHTML = connectionErrorHtml()
@@ -210,16 +258,19 @@
     allMembers       = membersRes.data
     allMemberSeasons = seasonsRes.data || []
     allMatchesData   = matchesRes.data
+    _vinnysAll       = vinnysRows || []
+    _signedInMember  = me || null
 
     const select = document.getElementById('player-select')
     select.addEventListener('change', () => {
-      syncMatchupsBtn()
+      syncActionBtns()
       if (select.value) showPlayer(select.value)
       else document.getElementById('player-container').innerHTML = ''
     })
 
     populateSeasonDropdown()
     loadSeasonData()
+    refreshSeasonAwards()
   }
 
   // ── Streak ──────────────────────────────────────────────────────────────
@@ -250,15 +301,25 @@
     return { type: last, count }
   }
 
-  // ── Sparkline ───────────────────────────────────────────────────────────
-  function buildSparkline(pts, label) {
+  // ── Interactive Sparkline ───────────────────────────────────────────────
+  function shortDate(iso) {
+    if (!iso) return ''
+    const [y, m, d] = iso.split('-').map(Number)
+    if (!y || !m || !d) return iso
+    return new Date(y, m - 1, d).toLocaleDateString('en-US',
+      _activeSeason === 'all'
+        ? { month: 'short', day: 'numeric', year: '2-digit' }
+        : { month: 'short', day: 'numeric' })
+  }
+
+  function buildSparkline(pts, meta, label, chartId) {
     if (pts.length < 2) return ''
     const rawMin = Math.min(...pts), rawMax = Math.max(...pts)
     const yMin = Math.floor(rawMin / 2) * 2
     const yMax = Math.ceil(rawMax / 2) * 2
     const range = yMax - yMin || 2
 
-    const W = 700, H = 100, padL = 38, padR = 12, padT = 12, padB = 12
+    const W = 700, H = 104, padL = 38, padR = 14, padT = 14, padB = 14
     const plotW = W - padL - padR
     const plotH = H - padT - padB
 
@@ -277,17 +338,55 @@
     }))
 
     const polyline = coords.map(c => `${c.x},${c.y}`).join(' ')
-    const circles  = coords.map(c => `<circle cx="${c.x}" cy="${c.y}" r="4" fill="var(--accent)" stroke="white" stroke-width="1.5"/>`).join('')
+    const dots = coords.map((c, i) => {
+      const m = meta[i]
+      const tip = m
+        ? `${shortDate(m.playedOn)} · ${m.won ? 'W' : 'L'} ${m.sets} · w/ ${m.partnerName} vs ${m.oppNames.join(' & ')} · ${label}: ${fmt(pts[i])}`
+        : `${label}: ${fmt(pts[i])}`
+      return `
+        <g class="spark-pt" data-chart="${chartId}" data-idx="${i}" tabindex="0" role="button" aria-label="${escapeHtml(tip)}">
+          <circle class="spark-dot" cx="${c.x}" cy="${c.y}" r="4.2" fill="var(--accent)" stroke="white" stroke-width="1.5"/>
+          <circle cx="${c.x}" cy="${c.y}" r="13" fill="transparent"/>
+        </g>`
+    }).join('')
 
     return `
-      <div class="sparkline-wrap">
-        <div class="sparkline-label">${label}</div>
-        <svg width="100%" viewBox="0 0 ${W} ${H}" class="sparkline-svg" preserveAspectRatio="none">
+      <div class="sparkline-wrap" data-spark-wrap="${chartId}">
+        <div class="sparkline-head">
+          <span class="sparkline-label">${escapeHtml(label)}</span>
+          <span class="sparkline-hint">Tap a dot for match details</span>
+        </div>
+        <svg width="100%" viewBox="0 0 ${W} ${H}" class="sparkline-svg">
           ${gridLines}
           <polyline points="${polyline}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-          ${circles}
+          ${dots}
         </svg>
+        <div class="sparkline-detail" id="spark-detail-${chartId}" aria-live="polite"></div>
       </div>`
+  }
+
+  function playerAwardSummary(memberId, memberMap) {
+    let vinnysNights = null
+    if (_activeSeason === 'all') {
+      const seasonByDate = Object.fromEntries(allMatchesData.map(m => [m.played_on, m.season]))
+      const built = allTimeBoard({
+        nightRows: _vinnysAll, recorded: _vinnysRecorded, seasonByDate, nameById: memberMap
+      })
+      const hit = built.board.find(r => r.id === memberId)
+      if (hit) vinnysNights = hit.nights
+    } else if (_vinnysRecorded.length > 0) {
+      const hit = boardFromTotals(_vinnysRecorded, memberMap).find(r => r.id === memberId)
+      if (hit) vinnysNights = hit.nights
+    } else if (_vinnysAll.length > 0) {
+      const seasonDates = new Set(allMatches.map(m => m.played_on))
+      const rows = _vinnysAll.filter(r => seasonDates.has(r.played_on))
+      const hit = leaderboard(rows, memberMap).find(r => r.id === memberId)
+      if (hit) vinnysNights = hit.nights
+    }
+
+    const homieHit = _homieRows.find(r => r.member_id === memberId)
+    const homieWeeks = homieHit ? Number(homieHit.weeks_available) : null
+    return { vinnysNights, homieWeeks }
   }
 
   // ── Counter animations ──────────────────────────────────────────────────
@@ -309,7 +408,7 @@
   }
 
   // ── Show player ─────────────────────────────────────────────────────────
-  function showPlayer(memberId) {
+  function showPlayer(memberId, { animate = true } = {}) {
     const container  = document.getElementById('player-container')
     const memberMap  = Object.fromEntries(allMembers.map(m => [m.id, m.full_name]))
     const priorMatches = allMatchesData.filter(m => m.season !== CURRENT_SEASON)
@@ -328,36 +427,59 @@
       ? `<span class="streak-badge streak-win">🔥 ${streak.count}W</span>`
       : ''
 
+    const { history, threeSet, bestPartner, nemesis } = playerHighlights(memberId, playerMatches, memberMap)
+    const rankInfo = playerSeasonRank(memberId, _activeSeason, allMatchesData, allMembers, allMemberSeasons)
+    const { vinnysNights, homieWeeks } = playerAwardSummary(memberId, memberMap)
+
+    const chips = []
+    if (rankInfo) {
+      chips.push(`<div class="ph-chip"><span class="ph-lbl">Rank</span><strong>#${rankInfo.rank}</strong> <span class="ph-sub">of ${rankInfo.total}</span></div>`)
+    }
+    if (threeSet.played > 0) {
+      const pct = Math.round((threeSet.wins / threeSet.played) * 100)
+      chips.push(`<div class="ph-chip"><span class="ph-lbl">3-Setters</span><strong>${threeSet.wins}&ndash;${threeSet.losses}</strong> <span class="ph-sub">(${pct}%)</span></div>`)
+    }
+    if (bestPartner) {
+      chips.push(`<a class="ph-chip ph-chip-link" href="matchups.html?id=${encodeURIComponent(memberId)}"><span class="ph-lbl">Best Partner</span><strong>${escapeHtml(bestPartner.name)}</strong> <span class="ph-sub">${bestPartner.wins}&ndash;${bestPartner.losses}</span></a>`)
+    }
+    if (nemesis) {
+      chips.push(`<a class="ph-chip ph-chip-link" href="matchups.html?id=${encodeURIComponent(memberId)}"><span class="ph-lbl">Toughest Opp</span><strong>${escapeHtml(nemesis.name)}</strong> <span class="ph-sub">${nemesis.wins}&ndash;${nemesis.losses}</span></a>`)
+    }
+    if (vinnysNights != null) {
+      chips.push(`<div class="ph-chip"><span class="ph-lbl">&#127867; Vinny&rsquo;s</span><strong>${vinnysNights}</strong> <span class="ph-sub">night${vinnysNights !== 1 ? 's' : ''}</span></div>`)
+    }
+    if (homieWeeks != null) {
+      chips.push(`<div class="ph-chip"><span class="ph-lbl">&#129309; Homie</span><strong>${homieWeeks}</strong> <span class="ph-sub">wk${homieWeeks !== 1 ? 's' : ''} avail</span></div>`)
+    }
+
+    const chronological = history.map(h => h.score)
+    const avgPts = chronological.map((_, i) => seasonAverage(chronological.slice(0, i + 1)))
+    const chartLabel = _activeSeason === 'all' ? 'Career Average' : 'Season Average'
+
     // Stats summary card
     let html = `
       <div class="card">
         <div class="player-stats-grid">
           <div class="stat-box">
-            <div class="stat-value" data-target="${stats.matchesPlayed}">0</div>
+            <div class="stat-value" data-target="${stats.matchesPlayed}">${animate ? '0' : stats.matchesPlayed}</div>
             <div class="stat-label">Played</div>
           </div>
           <div class="stat-box">
-            <div class="stat-value" data-target="${stats.wins}">0</div>
+            <div class="stat-value" data-target="${stats.wins}">${animate ? '0' : stats.wins}</div>
             <div class="stat-label">Won</div>
           </div>
           <div class="stat-box">
-            <div class="stat-value" data-target="${stats.losses}">0</div>
+            <div class="stat-value" data-target="${stats.losses}">${animate ? '0' : stats.losses}</div>
             <div class="stat-label">Lost</div>
           </div>
           <div class="stat-box stat-box-highlight">
-            <div class="stat-value" data-target="${stats.seasonAvg}" data-decimal="true">0.00</div>
+            <div class="stat-value" data-target="${stats.seasonAvg ?? 0}" data-decimal="true">${animate ? '0.00' : fmt(stats.seasonAvg)}</div>
             <div class="stat-label">${avgLabel}</div>
           </div>
         </div>
         ${streakBadge ? `<div class="streak-row">Current streak: ${streakBadge}</div>` : ''}
-        ${(() => {
-          // Both computeCurrentSeasonStats and computeMemberStats return
-          // matchScores oldest-first (chronological).
-          const chronological = stats.matchScores
-          const avgPts = chronological.map((_, i) => seasonAverage(chronological.slice(0, i + 1)))
-          const chartLabel = _activeSeason === 'all' ? 'Career Average' : 'Season Average'
-          return buildSparkline(avgPts, chartLabel) + buildSparkline(chronological, 'Match Scores')
-        })()}
+        ${chips.length ? `<div class="player-highlights">${chips.join('')}</div>` : ''}
+        ${buildSparkline(avgPts, history, chartLabel, 'avg') + buildSparkline(chronological, history, 'Match Scores', 'match')}
       </div>
     `
 
@@ -382,7 +504,7 @@
     html += '<div class="card"><div class="card-title">Match History</div>'
 
     for (const [weekLabel, weekMatches] of Object.entries(weeks)) {
-      html += `<div class="week-section"><div class="week-label">${weekLabel}</div>`
+      html += `<div class="week-section"><div class="week-label">${escapeHtml(weekLabel)}</div>`
 
       for (const m of weekMatches) {
         const onTeam1 = m.team1_player1 === memberId || m.team1_player2 === memberId
@@ -420,7 +542,7 @@
           <div class="player-match-row ${won ? 'pmr-won' : 'pmr-lost'}">
             <div class="pmr-result ${won ? 'result-win' : 'result-loss'}">${won ? 'W' : 'L'}</div>
             <div class="pmr-detail">
-              <div class="pmr-teams">with <strong>${partner}</strong> vs <strong>${opponents}</strong></div>
+              <div class="pmr-teams">with <strong>${escapeHtml(partner)}</strong> vs <strong>${escapeHtml(opponents)}</strong></div>
               <div class="pmr-sets">${setStr}</div>
             </div>
             <div class="pmr-score">${fmt(score)}</div>
@@ -433,7 +555,36 @@
 
     html += '</div>'
     container.innerHTML = html
-    animateCounters()
+    if (animate) animateCounters()
+
+    // Wire interactive sparkline tooltips (hover, click/tap, keyboard)
+    const chartData = {
+      avg:   { pts: avgPts,        label: chartLabel },
+      match: { pts: chronological, label: 'Match Score' }
+    }
+    function selectDot(chartId, idx) {
+      const wrap = container.querySelector(`[data-spark-wrap="${chartId}"]`)
+      const out  = document.getElementById(`spark-detail-${chartId}`)
+      const h    = history[idx]
+      const info = chartData[chartId]
+      if (!wrap || !out || !h || !info) return
+      wrap.querySelectorAll('.spark-pt.is-selected').forEach(g => g.classList.remove('is-selected'))
+      wrap.querySelector(`.spark-pt[data-idx="${idx}"]`)?.classList.add('is-selected')
+      out.innerHTML = `
+        <span class="spark-pill ${h.won ? 'spark-pill-w' : 'spark-pill-l'}">${h.won ? 'W' : 'L'}</span>
+        <strong>${escapeHtml(shortDate(h.playedOn))}</strong> &middot;
+        ${escapeHtml(h.sets)} &middot;
+        w/ <strong>${escapeHtml(h.partnerName)}</strong> vs ${escapeHtml(h.oppNames.join(' & '))} &middot;
+        <strong>${info.label}: ${fmt(info.pts[idx])}</strong>`
+    }
+    container.querySelectorAll('.spark-pt').forEach(g => {
+      const fire = () => selectDot(g.dataset.chart, Number(g.dataset.idx))
+      g.addEventListener('click', fire)
+      g.addEventListener('mouseenter', fire)
+      g.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fire() }
+      })
+    })
   }
 
   init()
