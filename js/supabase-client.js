@@ -41,6 +41,41 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, {
   global: { fetch: customFetch }
 })
 
+/**
+ * Fetches every row from a Supabase table, paging past PostgREST's 1,000-row
+ * per-request ceiling. Returns `{ data, error }` matching a normal query.
+ *
+ * When a table has fewer than `pageSize` rows (e.g. 810 matches today), this
+ * completes in a single HTTP request with zero extra overhead. Always adds a
+ * secondary `id` tiebreaker sort so page boundaries never duplicate or skip
+ * rows that share the same primary sort value (like four matches on one Monday).
+ */
+export async function fetchAllRows(table, {
+  select = '*',
+  orderBy = 'id',
+  ascending = true,
+  pageSize = 1000
+} = {}) {
+  const rows = []
+  let from = 0
+  while (true) {
+    let q = supabase.from(table).select(select).order(orderBy, { ascending })
+    if (orderBy !== 'id') q = q.order('id', { ascending: true })
+    const { data, error } = await q.range(from, from + pageSize - 1)
+    if (error) return { data: null, error }
+    if (!data || data.length === 0) break
+    rows.push(...data)
+    if (data.length < pageSize) break
+    from += pageSize
+  }
+  return { data: rows, error: null }
+}
+
+/** Convenience wrapper for fetching all league matches across all seasons. */
+export function fetchAllMatches({ select = '*', ascending = false } = {}) {
+  return fetchAllRows('matches', { select, orderBy: 'played_on', ascending })
+}
+
 // Escapes HTML special characters so user-entered text (e.g. availability
 // notes) can't break out of markup or inject script when interpolated into
 // innerHTML. Use on any value that originated from a user.

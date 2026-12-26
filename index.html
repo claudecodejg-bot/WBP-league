@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=e5bf2b20">
+  <link rel="stylesheet" href="css/style.css?v=07b836f9">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -184,14 +184,16 @@
 <footer>Weed Beach Paddle &mdash; the WBP League, Darien CT &middot; &copy; <span id="footer-year"></span></footer>
 
 <script type="module">
-  import { initNav, getCurrentMember } from './js/auth.js?v=81b26575'
-  import { supabase, escapeHtml as esc } from './js/supabase-client.js?v=2d21059e'
+  import { initNav, getCurrentMember } from './js/auth.js?v=0ee8b1bf'
+  import { supabase, fetchAllMatches, escapeHtml as esc } from './js/supabase-client.js?v=f799637d'
   import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, ELIGIBILITY_START, BREAKING_NEWS, HOLIDAY_BANNER, AVAILABILITY_END } from './js/config.js?v=9754fcfe'
   import { computeCurrentSeasonStats, applyEligibility, isWinner, fmt, winnerFirst } from './js/scoring.js?v=022219bb'
-  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=6ac53a91'
+  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=21ccd786'
   import { startHero } from './js/hero.js?v=5f4eef9b'
-  import { currentWriteup, writeupHtml } from './js/writeups.js?v=defd77a3'
-  import { openEditScheduleModal } from './js/edit-schedule.js?v=8c75ce81'
+  import { currentWriteup, writeupHtml } from './js/writeups.js?v=0e14faea'
+  import { openEditScheduleModal } from './js/edit-schedule.js?v=b859b495'
+  import { upcomingWeeks, toISODate } from './js/season-weeks.js?v=9658b08f'
+  import { downloadCourtIcs } from './js/calendar.js?v=9a3df000'
   initNav('home')
 
   // Entering a score is open to the whole league, so the shortcuts to it are
@@ -202,6 +204,8 @@
     _homeMember = member || null
     paintActions()
     syncEditScheduleBtn()
+    decorateMyCourt()
+    loadQuickAvailStatus()
     if (!member) return
     document.getElementById('home-add-result')?.classList.remove('hidden')
   })
@@ -427,6 +431,34 @@
   let _scheduleUp   = false   // a schedule is showing
   let _upcomingDone = false   // ...and we actually know that yet
   let _nudgeHtml    = ''      // written once the scores are in
+  let _quickAvail   = null    // { weekKey, label, isAvailable: true|false|null }
+
+  // Fetch the signed-in member's current answer for the coming Monday so the
+  // home-page nudge can offer one-tap I'm In / Out buttons instead of a detour.
+  async function loadQuickAvailStatus() {
+    if (!_homeMember) return
+    const nextMonday = upcomingWeeks()[0]
+    if (!nextMonday) return
+    const weekKey = toISODate(nextMonday)
+    const label = nextMonday.toLocaleDateString('en-US', {
+      weekday: 'long', month: 'long', day: 'numeric'
+    })
+    try {
+      const { data, error } = await supabase
+        .from('availability')
+        .select('is_available')
+        .eq('member_id', _homeMember.id)
+        .eq('week_start', weekKey)
+        .maybeSingle()
+      if (error) return
+      _quickAvail = {
+        weekKey,
+        label,
+        isAvailable: data ? !!data.is_available : null
+      }
+      paintNudge()
+    } catch { /* fall back to plain link */ }
+  }
 
   // Both halves of this arrive on their own clock, so each calls here and
   // whichever is last does the painting. Nothing is painted until the
@@ -436,7 +468,69 @@
     if (!_upcomingDone) return
     const el = document.getElementById('avail-nudge')
     if (!el) return
-    el.innerHTML = (_scheduleUp || !_nudgeHtml) ? '' : _nudgeHtml
+    if (_scheduleUp) { el.innerHTML = ''; return }
+
+    // Signed-in member with an upcoming Monday in window -> inline 1-tap widget.
+    if (_homeMember && _quickAvail) {
+      const { weekKey, label, isAvailable } = _quickAvail
+      const statusBadge = isAvailable === true
+        ? '<span class="qa-badge qa-badge-yes">&#10003; You&rsquo;re In</span>'
+        : isAvailable === false
+          ? '<span class="qa-badge qa-badge-no">&#10007; Marked Out</span>'
+          : ''
+
+      el.innerHTML = `
+        <div class="avail-nudge avail-nudge-quick">
+          <div class="qa-top">
+            <strong>Playing ${esc(label)}?</strong>
+            ${statusBadge}
+          </div>
+          <div class="qa-actions">
+            <button type="button" class="qa-btn qa-btn-yes${isAvailable === true ? ' is-chosen' : ''}"
+                    data-qa="yes">&#10003; I&rsquo;m In</button>
+            <button type="button" class="qa-btn qa-btn-no${isAvailable === false ? ' is-chosen' : ''}"
+                    data-qa="no">&#10007; Out</button>
+            <a href="availability.html" class="avail-nudge-link qa-more">All weeks &rarr;</a>
+          </div>
+          <div class="qa-status" id="qa-status" aria-live="polite"></div>
+        </div>`
+
+      el.querySelectorAll('[data-qa]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const yes = btn.dataset.qa === 'yes'
+          const status = el.querySelector('#qa-status')
+          el.querySelectorAll('[data-qa]').forEach(b => { b.disabled = true })
+          if (status) { status.textContent = 'Saving…'; status.className = 'qa-status' }
+
+          const { error } = await supabase
+            .from('availability')
+            .upsert({
+              member_id: _homeMember.id,
+              week_start: weekKey,
+              is_available: yes
+            }, { onConflict: 'member_id,week_start' })
+
+          if (error) {
+            el.querySelectorAll('[data-qa]').forEach(b => { b.disabled = false })
+            if (status) {
+              status.textContent = 'Could not save — try the Availability page.'
+              status.className = 'qa-status qa-status-err'
+            }
+            return
+          }
+          _quickAvail.isAvailable = yes
+          paintNudge()
+          const freshStatus = el.querySelector('#qa-status')
+          if (freshStatus) {
+            freshStatus.textContent = yes ? 'Saved — see you on the courts!' : 'Saved — marked out for Monday.'
+            freshStatus.className = 'qa-status qa-status-ok'
+          }
+        })
+      })
+      return
+    }
+
+    el.innerHTML = _nudgeHtml || ''
   }
 
   // ── The shortcut row ──────────────────────────────────────
@@ -459,6 +553,7 @@
   let _scoreable  = false    // ...a night with scores still to go in
   let _bettable   = false    // ...and an open board to point at
   let _upcomingPlayedOn = null
+  let _upcomingCourts   = []
 
   function syncEditScheduleBtn() {
     const header = document.querySelector('#upcoming-container .upcoming-header')
@@ -474,6 +569,27 @@
       })
     })
     header.appendChild(btn)
+  }
+
+  // Highlight the signed-in member's own court with a "Your Court" badge.
+  function decorateMyCourt() {
+    if (!_homeMember?.full_name || !_upcomingCourts.length) return
+    const me = _homeMember.full_name
+    const cards = document.querySelectorAll('#upcoming-container .upcoming-match-card')
+    _upcomingCourts.forEach((court, i) => {
+      const card = cards[i]
+      if (!card) return
+      const players = [...(court.team1 || []), ...(court.team2 || [])]
+      if (!players.includes(me)) return
+      card.classList.add('upcoming-match-mine')
+      const courtSpan = card.querySelector('.upcoming-court')
+      if (courtSpan && !courtSpan.querySelector('.your-court-badge')) {
+        const badge = document.createElement('span')
+        badge.className = 'your-court-badge'
+        badge.textContent = 'Your Court'
+        courtSpan.appendChild(badge)
+      }
+    })
   }
 
   function paintActions() {
@@ -592,7 +708,12 @@
         <div class="upcoming-match-card"${i < courts.length - 1 ? ' style="margin-bottom:0.75rem;"' : ''}>
           <div class="upcoming-meta">
             <span class="upcoming-court">🎾 Court ${i + 1} &mdash; ${esc(location)}</span>
-            <span class="upcoming-time">${esc(time)}</span>
+            <span class="upcoming-meta-right">
+              <span class="upcoming-time">${esc(time)}</span>
+              <button type="button" class="upcoming-cal-btn" data-cal-idx="${i}"
+                      title="Add Court ${i + 1} to calendar"
+                      aria-label="Add Court ${i + 1} to calendar">&#128197; Cal</button>
+            </span>
           </div>
           <div class="upcoming-teams">
             <div class="upcoming-team">${esc(p1)} &amp; ${esc(p2)}</div>
@@ -602,10 +723,30 @@
         </div>`
     })
 
-    document.getElementById('upcoming-container').innerHTML = html + '</div>'
+    const upEl = document.getElementById('upcoming-container')
+    upEl.innerHTML = html + '</div>'
     _upcomingPlayedOn = data.played_on
+    _upcomingCourts   = courts
     _scheduleUp = true
+
+    upEl.querySelectorAll('[data-cal-idx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.calIdx)
+        const c   = courts[idx]
+        if (!c) return
+        downloadCourtIcs({
+          playedOn: data.played_on,
+          courtNo:  idx + 1,
+          location: c.location || 'Woodway CC',
+          time:     c.time     || '7:00 PM',
+          team1:    c.team1    || [],
+          team2:    c.team2    || []
+        })
+      })
+    })
+
     syncEditScheduleBtn()
+    decorateMyCourt()
   }
 
   // ── Season state ──────────────────────────────────────────────────────
@@ -619,7 +760,7 @@
       [membersRes, seasonsRes, matchesRes] = await Promise.all([
         supabase.from('members').select('id, full_name'),
         supabase.from('member_seasons').select('member_id, season'),
-        supabase.from('matches').select('*')
+        fetchAllMatches()
       ])
     } catch (err) {
       return   // decorative; leave the em-dashes in place

@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/results.html">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=e5bf2b20">
+  <link rel="stylesheet" href="css/style.css?v=07b836f9">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -86,11 +86,11 @@
 <footer>Weed Beach Paddle &mdash; the WBP League, Darien CT &middot; &copy; <span id="footer-year"></span></footer>
 
 <script type="module">
-  import { initNav, getCurrentMember } from './js/auth.js?v=81b26575'
-  import { supabase, escapeHtml } from './js/supabase-client.js?v=2d21059e'
+  import { initNav, getCurrentMember } from './js/auth.js?v=0ee8b1bf'
+  import { supabase, escapeHtml } from './js/supabase-client.js?v=f799637d'
   import { CURRENT_SEASON, UNOFFICIAL_WEEKS } from './js/config.js?v=9754fcfe'
   import { loadResults, knownSeasons, showEnteredBy, showCorrectButtons, matchById,
-           memberName, findMatch } from './js/results.js?v=dc84c919'
+           memberName, findMatch } from './js/results.js?v=da6db6bc'
   import { matchScore, isWinner, fmt, winnerFirst } from './js/scoring.js?v=022219bb'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   initNav('results')
@@ -780,7 +780,7 @@
     if (vinnysRes.error) {
       setScreen(`<div class="alert alert-error">
           The <code>vinnys</code> table isn't there yet &mdash; run
-          <strong>setup-vinnys.sql</strong> in the Supabase SQL editor first.
+          <strong>sql/setup-vinnys.sql</strong> in the Supabase SQL editor first.
         </div>`,
         '<button id="v-close" class="btn btn-primary" style="width:100%;">Close</button>')
       document.getElementById('v-close').addEventListener('click', closeModal)

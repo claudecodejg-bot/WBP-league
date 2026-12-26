@@ -2,7 +2,7 @@
 //  Match Scheduler — pairing generation logic
 // =============================================
 
-import { supabase }                from './supabase-client.js?v=2d21059e'
+import { supabase, fetchAllMatches } from './supabase-client.js?v=f799637d'
 import { SEASON_START, CURRENT_SEASON, MIN_SEED_MATCHES } from './config.js?v=9754fcfe'
 import { upcomingWeeks, toISODate } from './season-weeks.js?v=9658b08f'
 import { computeCurrentSeasonStats, isWinner } from './scoring.js?v=022219bb'
@@ -145,14 +145,13 @@ function effectiveScore(stats, rating) {
 }
 
 async function buildHistoryAndScores(playerIds, subRatings = {}) {
-  const { data: allMatches, error } = await supabase
-    .from('matches')
-    .select(
-      'team1_player1, team1_player2, team2_player1, team2_player2,' +
+  const { data: allMatches, error } = await fetchAllMatches({
+    select:
+      'id, season, team1_player1, team1_player2, team2_player1, team2_player2,' +
       'team1_set1, team1_set2, team1_set3,' +
       'team2_set1, team2_set2, team2_set3,' +
       'played_on'
-    )
+  })
 
   if (error) throw new Error('Failed to fetch match history: ' + error.message)
 
@@ -490,10 +489,11 @@ export async function getPoolRatings(weekStart, subIds = []) {
   const ids  = pool.map(p => p.id)
   if (ids.length === 0) return []
 
-  const { data: allMatches } = await supabase.from('matches')
-    .select('team1_player1, team1_player2, team2_player1, team2_player2,' +
+  const { data: allMatches } = await fetchAllMatches({
+    select: 'id, season, team1_player1, team1_player2, team2_player1, team2_player2,' +
             'team1_set1, team1_set2, team1_set3,' +
-            'team2_set1, team2_set2, team2_set3, played_on')
+            'team2_set1, team2_set2, team2_set3, played_on'
+  })
   const cur   = (allMatches || []).filter(m => m.played_on >= SEASON_START)
   const prior = (allMatches || []).filter(m => m.played_on <  SEASON_START)
   const ratings = await getSubRatings(ids)

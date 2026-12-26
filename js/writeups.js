@@ -13,7 +13,7 @@
 //  record. The picture of the night is printed below the words either
 //  way, which is the point of it.
 
-import { escapeHtml as esc } from './supabase-client.js?v=2d21059e'
+import { escapeHtml as esc } from './supabase-client.js?v=f799637d'
 import { WRITEUPS } from '../writeups/writeups-data.js?v=1e6b95b3'
 
 export { WRITEUPS }

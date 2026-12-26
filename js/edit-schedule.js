@@ -11,7 +11,7 @@
 //  `scheduled_matches` in sync and only voids wagers on courts whose players
 //  actually changed.
 
-import { supabase, escapeHtml as esc } from './supabase-client.js?v=2d21059e'
+import { supabase, escapeHtml as esc } from './supabase-client.js?v=f799637d'
 import { CURRENT_SEASON } from './config.js?v=9754fcfe'
 
 export const LOCATIONS = ['Woodway CC', 'Wee Burn', 'MSX', 'Ox Ridge', 'CCD']
@@ -531,7 +531,7 @@ export async function openEditScheduleModal(playedOn, { onSaved } = {}) {
 
     if (error) {
       const msg = /update_scheduled_night|does not exist|404/i.test(error.message || '')
-        ? 'The update_scheduled_night database function is not installed yet — run add-edit-schedule-rpc.sql in the Supabase SQL Editor first.'
+        ? 'The update_scheduled_night database function is not installed yet — run sql/add-edit-schedule-rpc.sql in the Supabase SQL Editor first.'
         : 'Could not save changes: ' + error.message
       errEl.textContent = msg
       errEl.classList.remove('hidden')

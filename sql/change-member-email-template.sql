@@ -1,5 +1,5 @@
 -- =====================================================================
---  D'Acunto -> djflmatt22@gmail.com
+--  Change a member's email address (redacted template)
 --
 --  The dashboard has no edit-email field, so the auth account is deleted
 --  and remade. His history is safe: matches, availability and standings
@@ -34,7 +34,7 @@ WHERE tc.table_name = 'members'
 --  STEP 2 — in the DASHBOARD, not here:
 --    Authentication -> Users -> his row -> Delete user
 --    Authentication -> Users -> Add User
---      email: djflmatt22@gmail.com
+--      email: <new-email@example.com>
 --      tick "Auto Confirm User", set any password
 -- ---------------------------------------------------------------------
 
@@ -43,8 +43,8 @@ WHERE tc.table_name = 'members'
 --  STEP 3 — point the member row at the new address and the new account.
 -- ---------------------------------------------------------------------
 UPDATE members m
-SET email   = 'djflmatt22@gmail.com',
-    auth_id = (SELECT id FROM auth.users WHERE LOWER(email) = 'djflmatt22@gmail.com')
+SET email   = '<new-email@example.com>',
+    auth_id = (SELECT id FROM auth.users WHERE LOWER(email) = '<new-email@example.com>')
 WHERE m.full_name = 'D''Acunto';
 
 

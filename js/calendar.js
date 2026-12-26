@@ -1,0 +1,130 @@
+// =============================================
+//  Calendar export (.ics) for a scheduled court
+// =============================================
+//  Generates a standards-compliant RFC 5545 iCalendar file for one match
+//  night court so a member can tap once on their phone and drop the club,
+//  start time, and four players straight into Apple/Google/Outlook Calendar.
+
+const DEFAULT_DURATION_MINS = 90
+
+/**
+ * Parses a human time string like "7:00 PM", "7:30pm", or "19:00" into
+ * { hour, minute } in 24-hour clock. Defaults to 19:00 (7:00 PM).
+ */
+export function parseTime12(raw) {
+  const s = String(raw || '').trim()
+  const m = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i)
+  if (!m) return { hour: 19, minute: 0 }
+  let hour = parseInt(m[1], 10)
+  const minute = m[2] ? parseInt(m[2], 10) : 0
+  const mer = m[3]?.toLowerCase()
+  if (mer === 'pm' && hour < 12) hour += 12
+  if (mer === 'am' && hour === 12) hour = 0
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return { hour: 19, minute: 0 }
+  return { hour, minute }
+}
+
+function icsEscape(str) {
+  return String(str ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0')
+}
+
+function formatLocalStamp(y, m, d, hour, minute) {
+  return `${y}${pad2(m)}${pad2(d)}T${pad2(hour)}${pad2(minute)}00`
+}
+
+/**
+ * Builds an RFC 5545 .ics calendar file string for one scheduled court.
+ * Uses America/New_York local wall time with a compact VTIMEZONE block so
+ * Apple Calendar, Google Calendar, and Outlook all place it at the exact
+ * league start time regardless of viewer timezone.
+ */
+export function buildCourtIcs({
+  playedOn,
+  courtNo = 1,
+  location = 'Woodway CC',
+  time = '7:00 PM',
+  team1 = [],
+  team2 = [],
+  durationMins = DEFAULT_DURATION_MINS
+}) {
+  const [y, mo, da] = String(playedOn || '').split('-').map(Number)
+  if (!y || !mo || !da) throw new Error('Invalid playedOn date')
+
+  const { hour, minute } = parseTime12(time)
+  const totalStart = hour * 60 + minute
+  const totalEnd   = totalStart + durationMins
+  const endDate    = new Date(Date.UTC(y, mo - 1, da, 0, totalEnd, 0))
+  const ey = endDate.getUTCFullYear()
+  const em = endDate.getUTCMonth() + 1
+  const ed = endDate.getUTCDate()
+  const eh = endDate.getUTCHours()
+  const en = endDate.getUTCMinutes()
+
+  const startStr = formatLocalStamp(y, mo, da, hour, minute)
+  const endStr   = formatLocalStamp(ey, em, ed, eh, en)
+  const stampUtc = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
+
+  const loc = String(location || 'Woodway CC').trim() || 'Woodway CC'
+  const t1  = (team1 || []).filter(Boolean).join(' & ')
+  const t2  = (team2 || []).filter(Boolean).join(' & ')
+  const matchup = t1 && t2 ? `${t1} vs ${t2}` : 'WBP Paddle Match'
+
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//WBP League//Paddle Tennis Schedule//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VTIMEZONE',
+    'TZID:America/New_York',
+    'BEGIN:DAYLIGHT',
+    'TZOFFSETFROM:-0500',
+    'TZOFFSETTO:-0400',
+    'TZNAME:EDT',
+    'DTSTART:19700308T020000',
+    'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU',
+    'END:DAYLIGHT',
+    'BEGIN:STANDARD',
+    'TZOFFSETFROM:-0400',
+    'TZOFFSETTO:-0500',
+    'TZNAME:EST',
+    'DTSTART:19701101T020000',
+    'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU',
+    'END:STANDARD',
+    'END:VTIMEZONE',
+    'BEGIN:VEVENT',
+    `UID:wbp-${playedOn}-court-${courtNo}@wbpleague.com`,
+    `DTSTAMP:${stampUtc}`,
+    `DTSTART;TZID=America/New_York:${startStr}`,
+    `DTEND;TZID=America/New_York:${endStr}`,
+    `SUMMARY:${icsEscape(`WBP Paddle — Court ${courtNo} (${loc})`)}`,
+    `LOCATION:${icsEscape(`${loc}, Darien, CT`)}`,
+    `DESCRIPTION:${icsEscape(`${matchup}\nhttps://wbpleague.com/`)}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+    ''
+  ]
+  return lines.join('\r\n')
+}
+
+/** Triggers a browser download / iOS Calendar open for one scheduled court. */
+export function downloadCourtIcs(opts) {
+  const ics  = buildCourtIcs(opts)
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' })
+  const url  = URL.createObjectURL(blob)
+  const a    = document.createElement('a')
+  a.href     = url
+  a.download = `wbp-${opts.playedOn}-court-${opts.courtNo || 1}.ics`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

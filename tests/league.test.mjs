@@ -27,7 +27,27 @@ module.registerHooks({
     if (url === 'wbp:supabase-stub') {
       return {
         format: 'module',
-        source: 'export function createClient() { return { from() { throw new Error("offline stub") } } }',
+        source: `
+          export function createClient() {
+            const client = {
+              _mockRows: null,
+              from(table) {
+                const state = { table, orders: [] }
+                const q = {
+                  select() { return q },
+                  order(col, opts) { state.orders.push({ col, opts }); return q },
+                  async range(from, to) {
+                    if (!client._mockRows) throw new Error('offline stub')
+                    const all = client._mockRows[table] || []
+                    return { data: all.slice(from, to + 1), error: null }
+                  }
+                }
+                return q
+              }
+            }
+            return client
+          }
+        `,
         shortCircuit: true
       }
     }
@@ -43,6 +63,8 @@ const settle      = await importMod('js/settle.js')
 const vinnys      = await importMod('js/vinnys.js')
 const wagerAwards  = await importMod('js/wager-awards.js')
 const editSchedule = await importMod('js/edit-schedule.js')
+const calendar     = await importMod('js/calendar.js')
+const supaClient   = await importMod('js/supabase-client.js')
 const config       = await importMod('js/config.js')
 
 // ── 1. Scoring rules ─────────────────────────────────────────────────────
@@ -315,6 +337,46 @@ test('analyzeScheduleEdits distinguishes venue moves, subs, swaps, and duplicate
   assert.deepEqual(d5.duplicatePlayerIds, ['P1'])
 })
 
+// ── 5c. Calendar (.ics) export & paginated row fetcher ──────────────────
+
+test('parseTime12 and buildCourtIcs produce valid RFC 5545 VEVENT output', () => {
+  assert.deepEqual(calendar.parseTime12('7:00 PM'), { hour: 19, minute: 0 })
+  assert.deepEqual(calendar.parseTime12('7:30pm'),  { hour: 19, minute: 30 })
+  assert.deepEqual(calendar.parseTime12('12:00 PM'), { hour: 12, minute: 0 })
+  assert.deepEqual(calendar.parseTime12('bad'),     { hour: 19, minute: 0 })
+
+  const ics = calendar.buildCourtIcs({
+    playedOn: '2026-12-28',
+    courtNo:  2,
+    location: 'MSX',
+    time:     '7:00 PM',
+    team1:    ['Adams', 'Jonson, R.'],
+    team2:    ['Dolan', 'Ridder']
+  })
+  assert.ok(ics.includes('\r\n'), 'ICS must use CRLF line endings')
+  assert.ok(ics.includes('DTSTART;TZID=America/New_York:20261228T190000'))
+  assert.ok(ics.includes('DTEND;TZID=America/New_York:20261228T203000'))
+  assert.ok(ics.includes('SUMMARY:WBP Paddle — Court 2 (MSX)'))
+  assert.ok(ics.includes('LOCATION:MSX\\, Darien\\, CT'))
+  assert.ok(ics.includes('Adams & Jonson\\, R. vs Dolan & Ridder'))
+})
+
+test('fetchAllRows pages cleanly past PostgREST 1,000-row ceiling', async () => {
+  const total = 2350
+  supaClient.supabase._mockRows = {
+    matches: Array.from({ length: total }, (_, i) => ({ id: i + 1, played_on: '2026-12-28' }))
+  }
+  try {
+    const res = await supaClient.fetchAllMatches()
+    assert.equal(res.error, null)
+    assert.equal(res.data.length, total)
+    assert.equal(res.data[0].id, 1)
+    assert.equal(res.data[total - 1].id, total)
+  } finally {
+    supaClient.supabase._mockRows = null
+  }
+})
+
 // ── 6. Static site & syntax sanity checks ────────────────────────────────
 
 test('HTML and JS files have no ghost spinner classes, UTC date bugs, or broken local references', () => {
@@ -356,6 +418,15 @@ test('HTML and JS files have no ghost spinner classes, UTC date bugs, or broken 
     assert.ok(!text.includes("toISOString().split('T')[0]"), `js/${f} still uses UTC toISOString() date slicing`)
     // Syntax check every JS file with node --check
     execFileSync(process.execPath, ['--check', full], { stdio: 'pipe' })
+  }
+
+  // No personal Gmail addresses committed in public SQL files
+  const sqlDir = path.join(ROOT, 'sql')
+  if (fs.existsSync(sqlDir)) {
+    for (const f of fs.readdirSync(sqlDir).filter(f => f.endsWith('.sql'))) {
+      const sqlText = fs.readFileSync(path.join(sqlDir, f), 'utf8')
+      assert.ok(!/@gmail\.com/i.test(sqlText), `sql/${f} contains a personal @gmail.com address`)
+    }
   }
 
   // stamp-assets.py must report 0 files needing updates

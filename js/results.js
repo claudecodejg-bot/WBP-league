@@ -2,7 +2,7 @@
 //  Results page logic
 // =============================================
 
-import { supabase, connectionErrorHtml, escapeHtml } from './supabase-client.js?v=2d21059e'
+import { supabase, fetchAllMatches, connectionErrorHtml, escapeHtml } from './supabase-client.js?v=f799637d'
 import { CURRENT_SEASON } from './config.js?v=9754fcfe'
 import { isWinner, matchScore, fmt, winnerFirst } from './scoring.js?v=022219bb'
 
@@ -97,7 +97,7 @@ export async function loadResults(season = CURRENT_SEASON, { refresh = false } =
     try {
       [membersRes, matchesRes] = await Promise.all([
         supabase.from('members').select('id, full_name'),
-        supabase.from('matches').select('*').order('played_on', { ascending: false })
+        fetchAllMatches({ ascending: false })
       ])
     } catch (err) {
       container.innerHTML = connectionErrorHtml()

@@ -26,7 +26,7 @@
 //  the most is riding. Only Wager King waits for results, because until
 //  there is one nobody has won anything.
 
-import { supabase } from './supabase-client.js?v=2d21059e'
+import { supabase } from './supabase-client.js?v=f799637d'
 
 /**
  * { picks, nets } for a season, or empty arrays if either query fails.

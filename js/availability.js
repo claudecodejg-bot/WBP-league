@@ -2,7 +2,7 @@
 //  Availability page logic
 // =============================================
 
-import { supabase, escapeHtml } from './supabase-client.js?v=2d21059e'
+import { supabase, escapeHtml } from './supabase-client.js?v=f799637d'
 import { CURRENT_SEASON } from './config.js?v=9754fcfe'
 import { upcomingWeeks, isUnofficialWeek, toISODate } from './season-weeks.js?v=9658b08f'
 

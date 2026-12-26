@@ -5,7 +5,7 @@
 //  paddle_homie() database function, which runs as its definer and
 //  returns counts per member and nothing else. See add-paddle-homie.sql.
 // =============================================
-import { supabase } from './supabase-client.js?v=2d21059e'
+import { supabase } from './supabase-client.js?v=f799637d'
 
 /**
  * [{ member_id, weeks_available }] for a season, or [] if the function

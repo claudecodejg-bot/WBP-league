@@ -5124,3 +5124,99 @@ footer {
 @media (max-width: 520px) {
   .es-teams-grid { grid-template-columns: 1fr; }
 }
+
+/* ── Home page: Your Court badge, Calendar export, & Inline quick-avail ── */
+.upcoming-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.upcoming-cal-btn {
+  background: var(--gray-100);
+  color: var(--gray-700);
+  border: 1px solid var(--gray-300, #dee2e6);
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.upcoming-cal-btn:hover {
+  background: var(--green-dark);
+  color: var(--white);
+  border-color: var(--green-dark);
+}
+.upcoming-match-mine {
+  background: #fffaf5;
+  border-left-width: 5px;
+  border-left-color: var(--accent);
+  box-shadow: 0 3px 14px rgba(244, 132, 95, 0.22);
+}
+.your-court-badge {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--white);
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+
+.avail-nudge-quick {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  text-align: left;
+}
+.qa-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.qa-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+}
+.qa-badge-yes { background: #e8f6ec; color: #1b5e2e; }
+.qa-badge-no  { background: #fdecec; color: #8c1d1d; }
+.qa-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.qa-btn {
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--radius);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1.5px solid var(--gray-300, #ced4da);
+  background: var(--white);
+  color: var(--gray-800);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.qa-btn-yes:hover, .qa-btn-yes.is-chosen {
+  background: #2b7a3d;
+  color: var(--white);
+  border-color: #2b7a3d;
+}
+.qa-btn-no:hover, .qa-btn-no.is-chosen {
+  background: #c83333;
+  color: var(--white);
+  border-color: #c83333;
+}
+.qa-more { margin-left: auto; font-size: 0.84rem; }
+.qa-status { font-size: 0.8rem; color: var(--gray-600); min-height: 0; }
+.qa-status-ok  { color: #1b5e2e; font-weight: 600; }
+.qa-status-err { color: #8c1d1d; font-weight: 600; }

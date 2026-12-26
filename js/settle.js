@@ -22,7 +22,7 @@
 //  saving a Venmo. Over several weeks it matters more still, because the
 //  log below has to agree with it line by line.
 
-import { supabase, escapeHtml, connectionErrorHtml } from './supabase-client.js?v=2d21059e'
+import { supabase, escapeHtml, connectionErrorHtml } from './supabase-client.js?v=f799637d'
 import { CURRENT_SEASON } from './config.js?v=9754fcfe'
 
 let _container = null

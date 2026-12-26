@@ -2,10 +2,10 @@
 //  Admin panel logic
 // =============================================
 
-import { supabase, escapeHtml as esc } from './supabase-client.js?v=2d21059e'
+import { supabase, escapeHtml as esc } from './supabase-client.js?v=f799637d'
 import { CURRENT_SEASON } from './config.js?v=9754fcfe'
 import { isWinner, matchScore, fmt } from './scoring.js?v=022219bb'
-import { loadAdminAvailability } from './availability.js?v=41cbef2b'
+import { loadAdminAvailability } from './availability.js?v=68ad88ff'
 import { toISODate } from './season-weeks.js?v=9658b08f'
 
 let allMembers = []

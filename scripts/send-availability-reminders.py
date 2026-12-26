@@ -160,7 +160,7 @@ def claim(monday, kind):
         if e.code == 404:
             # Table missing: the migration has not been run. Say so loudly
             # rather than silently sending the same email every hour.
-            print("reminder_log table not found — run add-reminder-log.sql. "
+            print("reminder_log table not found — run sql/add-reminder-log.sql. "
                   "Refusing to send without it, to avoid repeat emails.")
             sys.exit(1)
         raise

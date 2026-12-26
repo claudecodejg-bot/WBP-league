@@ -5,7 +5,7 @@
 //  is read-only and public; recording attendance lives in results.html
 //  behind the admin check.
 // =============================================
-import { supabase } from './supabase-client.js?v=2d21059e'
+import { supabase } from './supabase-client.js?v=f799637d'
 import { SEASON_START } from './config.js?v=9754fcfe'
 
 // "Forfeit" is a placeholder member used to record a walkover, not a person,
