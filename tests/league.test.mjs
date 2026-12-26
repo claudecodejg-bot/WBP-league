@@ -41,8 +41,9 @@ const scoring     = await importMod('js/scoring.js')
 const seasonWeeks = await importMod('js/season-weeks.js')
 const settle      = await importMod('js/settle.js')
 const vinnys      = await importMod('js/vinnys.js')
-const wagerAwards = await importMod('js/wager-awards.js')
-const config      = await importMod('js/config.js')
+const wagerAwards  = await importMod('js/wager-awards.js')
+const editSchedule = await importMod('js/edit-schedule.js')
+const config       = await importMod('js/config.js')
 
 // ── 1. Scoring rules ─────────────────────────────────────────────────────
 
@@ -242,6 +243,76 @@ test('real backups/matches.json replays cleanly with valid averages and chronolo
       assert.ok(stats.seasonAvg >= 0 && stats.seasonAvg <= 8, `out-of-range avg for ${m.full_name}: ${stats.seasonAvg}`)
     }
   }
+})
+
+// ── 5b. Admin schedule edit impact analyzer ──────────────────────────────
+
+test('analyzeScheduleEdits distinguishes venue moves, subs, swaps, and duplicates', () => {
+  const orig = [
+    { id: 'c1', court_no: 1, t1p1: 'P1', t1p2: 'P2', t2p1: 'P3', t2p2: 'P4', location: 'Woodway CC', start_time: '7:00 PM' },
+    { id: 'c2', court_no: 2, t1p1: 'P5', t1p2: 'P6', t2p1: 'P7', t2p2: 'P8', location: 'Woodway CC', start_time: '7:00 PM' }
+  ]
+  const wagers = {
+    c1: { offers: 2, fills: 1 },
+    c2: { offers: 1, fills: 1 }
+  }
+
+  // 1) Venue-only move on Court 1: zero wagers voided, all 3 offers stay live
+  const venueEdit = [
+    { ...orig[0], location: 'MSX', time: '7:00 PM' },
+    { ...orig[1], time: '7:00 PM' }
+  ]
+  const d1 = editSchedule.analyzeScheduleEdits(orig, venueEdit, wagers)
+  assert.equal(d1.valid, true)
+  assert.equal(d1.hasChanges, true)
+  assert.deepEqual(d1.venueChangedCourts, [1])
+  assert.deepEqual(d1.playerChangedCourts, [])
+  assert.equal(d1.offersToVoid, 0)
+  assert.equal(d1.fillsToVoid, 0)
+  assert.equal(d1.untouchedLiveOffers, 3)
+
+  // 2) Subbing P9 in for P6 on Court 2: only Court 2 wagers voided, P6 dropped
+  const subEdit = [
+    { ...orig[0], time: '7:00 PM' },
+    { ...orig[1], t1p2: 'P9', time: '7:00 PM' }
+  ]
+  const d2 = editSchedule.analyzeScheduleEdits(orig, subEdit, wagers)
+  assert.equal(d2.valid, true)
+  assert.deepEqual(d2.playerChangedCourts, [2])
+  assert.deepEqual(d2.droppedPlayerIds, ['P6'])
+  assert.deepEqual(d2.addedPlayerIds, ['P9'])
+  assert.equal(d2.offersToVoid, 1)
+  assert.equal(d2.fillsToVoid, 1)
+  assert.equal(d2.untouchedLiveOffers, 2)
+
+  // 3) Cross-court swap between P2 and P8: both courts change, nobody dropped
+  const swapEdit = [
+    { ...orig[0], t1p2: 'P8', time: '7:00 PM' },
+    { ...orig[1], t2p2: 'P2', time: '7:00 PM' }
+  ]
+  const d3 = editSchedule.analyzeScheduleEdits(orig, swapEdit, wagers)
+  assert.equal(d3.valid, true)
+  assert.deepEqual(d3.playerChangedCourts, [1, 2])
+  assert.deepEqual(d3.droppedPlayerIds, [])
+  assert.equal(d3.offersToVoid, 3)
+
+  // 4) Reordering partners inside the same team is a no-op
+  const partnerOrderEdit = [
+    { ...orig[0], t1p1: 'P2', t1p2: 'P1', time: '7:00 PM' },
+    { ...orig[1], time: '7:00 PM' }
+  ]
+  const d4 = editSchedule.analyzeScheduleEdits(orig, partnerOrderEdit, wagers)
+  assert.equal(d4.hasChanges, false)
+  assert.equal(d4.offersToVoid, 0)
+
+  // 5) Duplicate player across courts is rejected
+  const dupEdit = [
+    { ...orig[0], time: '7:00 PM' },
+    { ...orig[1], t1p1: 'P1', time: '7:00 PM' }
+  ]
+  const d5 = editSchedule.analyzeScheduleEdits(orig, dupEdit, wagers)
+  assert.equal(d5.valid, false)
+  assert.deepEqual(d5.duplicatePlayerIds, ['P1'])
 })
 
 // ── 6. Static site & syntax sanity checks ────────────────────────────────

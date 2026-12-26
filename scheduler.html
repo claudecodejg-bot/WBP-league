@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://wbpleague.com/scheduler.html">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=390ada95">
+  <link rel="stylesheet" href="css/style.css?v=1b5f27c2">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -51,6 +51,8 @@
   <p class="page-subtitle">Generate optimal court pairings from availability &amp; match history.</p>
 
   <div style="max-width:760px;margin:0 auto;padding:0 1rem 3rem;">
+
+    <div id="existing-schedule-banner"></div>
 
     <div class="scheduler-controls card">
       <div class="scheduler-week-row">
@@ -107,9 +109,10 @@
   import { requireLogin, getCurrentMember, initNav } from './js/auth.js?v=81b26575'
   import { generateSchedule, getUpcomingWeeks, formatWeekLabel, getSubCandidates,
          getPoolRatings, saveSubRating } from './js/scheduler.js?v=77cfe037'
-  import { supabase } from './js/supabase-client.js?v=2d21059e'
+  import { supabase, escapeHtml } from './js/supabase-client.js?v=2d21059e'
   import { MIN_SEED_MATCHES, CURRENT_SEASON } from './js/config.js?v=9754fcfe'
   import { toISODate } from './js/season-weeks.js?v=9658b08f'
+  import { openEditScheduleModal, fetchLiveNightSummary } from './js/edit-schedule.js?v=8c75ce81'
 
   ;(async () => {
     initNav('scheduler')
@@ -317,7 +320,29 @@
       renderSitOutPicker()
     })
 
-    select.addEventListener('change', () => { renderRatingsPanel(); renderSitOutPicker() })
+    async function renderExistingBanner() {
+      const box = document.getElementById('existing-schedule-banner')
+      if (!box || !select.value) { if (box) box.innerHTML = ''; return }
+      const live = await fetchLiveNightSummary(select.value)
+      if (!live) { box.innerHTML = ''; return }
+      box.innerHTML = `
+        <div class="sched-existing-banner">
+          <p><strong>Schedule already posted</strong> for ${escapeHtml(formatWeekLabel(new Date(select.value + 'T12:00:00')))}
+            (${live.courtCount} court${live.courtCount !== 1 ? 's' : ''}). Need a sub, swap, or club move without wiping untouched wagers?</p>
+          <button type="button" id="edit-existing-btn" class="btn btn-secondary btn-sm">&#9998; Edit Existing Courts</button>
+        </div>`
+      box.querySelector('#edit-existing-btn').addEventListener('click', () => {
+        openEditScheduleModal(select.value, {
+          onSaved: () => {
+            renderExistingBanner()
+            renderSitOutPicker()
+          }
+        })
+      })
+    }
+
+    select.addEventListener('change', () => { renderExistingBanner(); renderRatingsPanel(); renderSitOutPicker() })
+    renderExistingBanner()
     renderSitOutPicker()
 
     loadSubOptions()

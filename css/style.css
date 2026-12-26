@@ -4937,3 +4937,181 @@ footer {
     font-size: 0.68rem; color: var(--gray-600); text-align: center;
   }
 }
+
+/* ── Admin: Edit Tonight's Schedule modal & triggers ─────────────────── */
+.upcoming-edit-btn {
+  margin-left: auto;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.upcoming-edit-btn:hover { background: rgba(255, 255, 255, 0.24); }
+
+.sched-existing-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  background: #fff8f0;
+  border: 1.5px solid #f4c69c;
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.88rem;
+}
+.sched-existing-banner p { margin: 0; color: var(--gray-800); }
+
+.edit-sched-dialog {
+  width: min(640px, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  background: var(--white);
+  color: var(--gray-800);
+  margin: auto;
+  overflow: hidden;
+}
+.edit-sched-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.edit-sched-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+.edit-sched-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem 0.8rem;
+  border-bottom: 1px solid var(--gray-200);
+  flex-shrink: 0;
+}
+.edit-sched-title { margin: 0; font-size: 1.05rem; color: var(--green-dark); }
+.edit-sched-sub   { margin: 0.15rem 0 0; font-size: 0.82rem; color: var(--gray-600); }
+.edit-sched-body {
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+  flex: 1;
+}
+.edit-sched-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.8rem 1.25rem;
+  border-top: 1px solid var(--gray-200);
+  background: var(--gray-100);
+  flex-shrink: 0;
+}
+
+.es-tools {
+  background: var(--gray-100);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  margin-bottom: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.es-tool-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--gray-700);
+}
+.es-tool-select {
+  font-size: 0.95rem;
+  padding: 0.35rem 0.5rem;
+  min-width: 0;
+  flex: 1 1 7.5rem;
+}
+.es-swap-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1 1 16rem;
+  flex-wrap: wrap;
+}
+.es-swap-icon { font-weight: 700; color: var(--gray-600); }
+
+.es-courts-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.es-court-card {
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  background: #fff;
+}
+.es-court-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.es-court-num { font-weight: 800; font-size: 0.9rem; color: var(--green-dark); }
+.es-wager-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #fff3cd;
+  color: #7a5200;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+
+.es-meta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.es-field { display: flex; flex-direction: column; gap: 0.2rem; }
+.es-field span { font-size: 0.72rem; font-weight: 700; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.03em; }
+.es-field .form-input,
+.es-player { font-size: 1rem; padding: 0.4rem 0.5rem; width: 100%; }
+
+.es-teams-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.es-team-col { display: flex; flex-direction: column; gap: 0.35rem; }
+.es-team-lbl { font-size: 0.72rem; font-weight: 700; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.03em; }
+
+.es-impact {
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+.es-impact-idle  { background: var(--gray-100); color: var(--gray-600); }
+.es-impact-ok    { background: #e8f6ec; color: #1b5e2e; border: 1px solid #b7e1c2; }
+.es-impact-warn  { background: #fff4e0; color: #7a4b00; border: 1px solid #f2c97d; }
+.es-impact-error { background: #fdecec; color: #8c1d1d; border: 1px solid #f5bcbc; }
+
+.es-dropped-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+  font-size: 0.84rem;
+  color: var(--gray-700);
+  cursor: pointer;
+}
+.es-dropped-opt input { margin-top: 0.2rem; flex-shrink: 0; }
+
+@media (max-width: 520px) {
+  .es-teams-grid { grid-template-columns: 1fr; }
+}

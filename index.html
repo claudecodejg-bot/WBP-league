@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=390ada95">
+  <link rel="stylesheet" href="css/style.css?v=1b5f27c2">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -191,6 +191,7 @@
   import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=6ac53a91'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   import { currentWriteup, writeupHtml } from './js/writeups.js?v=defd77a3'
+  import { openEditScheduleModal } from './js/edit-schedule.js?v=8c75ce81'
   initNav('home')
 
   // Entering a score is open to the whole league, so the shortcuts to it are
@@ -200,6 +201,7 @@
   _memberReady.then(member => {
     _homeMember = member || null
     paintActions()
+    syncEditScheduleBtn()
     if (!member) return
     document.getElementById('home-add-result')?.classList.remove('hidden')
   })
@@ -456,6 +458,23 @@
   let _homeMember = null     // the signed-in member, once we know
   let _scoreable  = false    // ...a night with scores still to go in
   let _bettable   = false    // ...and an open board to point at
+  let _upcomingPlayedOn = null
+
+  function syncEditScheduleBtn() {
+    const header = document.querySelector('#upcoming-container .upcoming-header')
+    if (!header || !_homeMember?.is_admin || !_upcomingPlayedOn) return
+    if (header.querySelector('.upcoming-edit-btn')) return
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'upcoming-edit-btn'
+    btn.textContent = '✎ Edit Courts'
+    btn.addEventListener('click', () => {
+      openEditScheduleModal(_upcomingPlayedOn, {
+        onSaved: () => loadUpcoming()
+      })
+    })
+    header.appendChild(btn)
+  }
 
   function paintActions() {
     const el = document.getElementById('home-actions')
@@ -584,7 +603,9 @@
     })
 
     document.getElementById('upcoming-container').innerHTML = html + '</div>'
+    _upcomingPlayedOn = data.played_on
     _scheduleUp = true
+    syncEditScheduleBtn()
   }
 
   // ── Season state ──────────────────────────────────────────────────────
