@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/matchups.html">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=60a18c75">
+  <link rel="stylesheet" href="css/style.css?v=11f356a2">
   <style>
     /* ---- Match-detail modal ---- */
     .mu-overlay {
@@ -196,78 +196,37 @@
 
 <main>
   <h1 class="page-title">Matchups</h1>
-  <p class="page-subtitle">Explore a player&rsquo;s partner &amp; opponent history, or preview any 2v2 court.</p>
+  <p class="page-subtitle">Explore a player&rsquo;s partner &amp; opponent history.</p>
 
-  <div class="mu-tabs" role="tablist">
-    <button type="button" class="mu-tab is-active" id="tab-player" role="tab" aria-selected="true">Player Matchups</button>
-    <button type="button" class="mu-tab" id="tab-court" role="tab" aria-selected="false">&#127934; Build a Court (2v2)</button>
+  <div class="season-bar">
+    <label for="season-select">Season:</label>
+    <select id="season-select"></select>
   </div>
 
-  <div id="mode-player">
-    <div class="season-bar">
-      <label for="season-select">Season:</label>
-      <select id="season-select"></select>
-    </div>
-
-    <div class="card">
-      <div class="form-group" style="margin-bottom:0;">
-        <label for="player-select">Select Player</label>
-        <select id="player-select">
+  <div class="card">
+    <div class="form-group" style="margin-bottom:0;">
+      <label for="player-select">Select Player</label>
+      <div style="display:flex;gap:0.5rem;align-items:stretch;flex-wrap:wrap;">
+        <select id="player-select" style="flex:1;min-width:11rem;">
           <option value="">— Choose a player —</option>
         </select>
+        <button id="my-matchups-btn" class="btn btn-secondary hidden"
+                style="white-space:nowrap;">My Matchups</button>
       </div>
     </div>
-
-    <div id="matchups-container"></div>
   </div>
 
-  <div id="mode-court" class="hidden">
-    <div class="card">
-      <div class="bc-grid">
-        <div class="bc-side">
-          <div class="bc-side-title">Team 1</div>
-          <select id="bc-t1p1" class="form-input"><option value="">— Player 1 —</option></select>
-          <select id="bc-t1p2" class="form-input"><option value="">— Player 2 —</option></select>
-        </div>
-        <div class="bc-vs">vs</div>
-        <div class="bc-side">
-          <div class="bc-side-title">Team 2</div>
-          <select id="bc-t2p1" class="form-input"><option value="">— Player 3 —</option></select>
-          <select id="bc-t2p2" class="form-input"><option value="">— Player 4 —</option></select>
-        </div>
-      </div>
-    </div>
-    <div id="build-court-result"></div>
-  </div>
+  <div id="matchups-container"></div>
 </main>
 
 <footer>Weed Beach Paddle &mdash; the WBP League, Darien CT &middot; &copy; <span id="footer-year"></span></footer>
 
 <script type="module">
-  import { initNav } from './js/auth.js?v=339c5521'
-  import { supabase, fetchAllMatches, connectionErrorHtml, escapeHtml } from './js/supabase-client.js?v=f799637d'
+  import { initNav, getCurrentMember } from './js/auth.js?v=339c5521'
+  import { supabase, fetchAllMatches, connectionErrorHtml } from './js/supabase-client.js?v=f799637d'
   import { CURRENT_SEASON } from './js/config.js?v=9754fcfe'
   import { isWinner, matchScore, fmt } from './js/scoring.js?v=022219bb'
-  import { courtPreviewStats } from './js/player-stats.js?v=432e47ee'
   initNav('matchups')
-
-  // ── Mode tabs (Player Matchups vs Build a Court 2v2) ──────────────────
-  const tabPlayer  = document.getElementById('tab-player')
-  const tabCourt   = document.getElementById('tab-court')
-  const modePlayer = document.getElementById('mode-player')
-  const modeCourt  = document.getElementById('mode-court')
-
-  function setMode(mode) {
-    const isCourt = mode === 'court'
-    tabPlayer.classList.toggle('is-active', !isCourt)
-    tabCourt.classList.toggle('is-active', isCourt)
-    tabPlayer.setAttribute('aria-selected', String(!isCourt))
-    tabCourt.setAttribute('aria-selected', String(isCourt))
-    modePlayer.classList.toggle('hidden', isCourt)
-    modeCourt.classList.toggle('hidden', !isCourt)
-  }
-  tabPlayer.addEventListener('click', () => setMode('player'))
-  tabCourt.addEventListener('click', () => setMode('court'))
 
   // ── Modal wiring ───────────────────────────────────────────────────────
   const overlay = document.getElementById('mu-overlay')
@@ -279,7 +238,24 @@
 
   // ── Season state ───────────────────────────────────────────────────────
   const seasonSelect   = document.getElementById('season-select')
+  const myMatchupsBtn  = document.getElementById('my-matchups-btn')
   let _activeSeason    = localStorage.getItem('activeSeason') || CURRENT_SEASON
+  let _signedInMember  = null
+
+  function syncMyMatchupsBtn() {
+    const sel = document.getElementById('player-select')
+    const hasMe = _signedInMember && [...sel.options].some(o => o.value === _signedInMember.id)
+    myMatchupsBtn.classList.toggle('hidden', !hasMe || sel.value === _signedInMember.id)
+  }
+  myMatchupsBtn.addEventListener('click', () => {
+    if (!_signedInMember) return
+    const sel = document.getElementById('player-select')
+    if ([...sel.options].some(o => o.value === _signedInMember.id)) {
+      sel.value = _signedInMember.id
+      syncMyMatchupsBtn()
+      showMatchups(_signedInMember.id)
+    }
+  })
 
   // ── Data ───────────────────────────────────────────────────────────────
   let allMembers       = []
@@ -360,7 +336,7 @@
     addGroup('Former Members', formerMembers)
     addGroup('Guests', guests)
 
-    // Restore previously selected player if still present in this season
+    // Restore previously selected player, URL ?id=, or signed-in member
     if (prevVal && [...select.options].some(o => o.value === prevVal)) {
       select.value = prevVal
       showMatchups(prevVal)
@@ -370,20 +346,25 @@
       if (preselect && [...select.options].some(o => o.value === preselect)) {
         select.value = preselect
         showMatchups(preselect)
+      } else if (_signedInMember && [...select.options].some(o => o.value === _signedInMember.id)) {
+        select.value = _signedInMember.id
+        showMatchups(_signedInMember.id)
       } else {
         document.getElementById('matchups-container').innerHTML = ''
       }
     }
+    syncMyMatchupsBtn()
   }
 
   // ── Load ───────────────────────────────────────────────────────────────
   async function init() {
-    let membersRes, seasonsRes, matchesRes
+    let membersRes, seasonsRes, matchesRes, me
     try {
-      [membersRes, seasonsRes, matchesRes] = await Promise.all([
+      [membersRes, seasonsRes, matchesRes, me] = await Promise.all([
         supabase.from('members').select('id, full_name, is_guest').order('full_name'),
         supabase.from('member_seasons').select('member_id, season'),
-        fetchAllMatches({ ascending: false })
+        fetchAllMatches({ ascending: false }),
+        getCurrentMember().catch(() => null)
       ])
     } catch (err) {
       document.getElementById('matchups-container').innerHTML = connectionErrorHtml()
@@ -399,106 +380,17 @@
     allMembers       = membersRes.data
     allMemberSeasons = seasonsRes.data || []
     allMatchesData   = matchesRes.data
+    _signedInMember  = me || null
 
     const select = document.getElementById('player-select')
     select.addEventListener('change', () => {
+      syncMyMatchupsBtn()
       if (select.value) showMatchups(select.value)
       else document.getElementById('matchups-container').innerHTML = ''
     })
 
     populateSeasonDropdown()
     loadSeasonData()
-    initBuildCourt()
-  }
-
-  // ── Build a Court (2v2 Previewer) ─────────────────────────────────────
-  function initBuildCourt() {
-    const ids = ['bc-t1p1', 'bc-t1p2', 'bc-t2p1', 'bc-t2p2']
-    const rosterSet = new Set(
-      allMemberSeasons.filter(ms => ms.season === CURRENT_SEASON).map(ms => ms.member_id)
-    )
-    const people = allMembers.filter(m => m.full_name !== 'Forfeit')
-    const groups = [
-      { label: 'Current Roster', list: people.filter(m => !m.is_guest && rosterSet.has(m.id)) },
-      { label: 'Guests',         list: people.filter(m => m.is_guest) },
-      { label: 'Former Members', list: people.filter(m => !m.is_guest && !rosterSet.has(m.id)) }
-    ].filter(g => g.list.length > 0)
-
-    const optHtml = groups.map(g => `
-      <optgroup label="${escapeHtml(g.label)}">
-        ${g.list.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.full_name)}</option>`).join('')}
-      </optgroup>`).join('')
-
-    ids.forEach((id, i) => {
-      const el = document.getElementById(id)
-      el.innerHTML = `<option value="">— Player ${i + 1} —</option>` + optHtml
-      el.addEventListener('change', renderBuildCourt)
-    })
-  }
-
-  function renderBuildCourt() {
-    const out = document.getElementById('build-court-result')
-    const a = document.getElementById('bc-t1p1').value
-    const b = document.getElementById('bc-t1p2').value
-    const c = document.getElementById('bc-t2p1').value
-    const d = document.getElementById('bc-t2p2').value
-
-    if (!a || !b || !c || !d) {
-      out.innerHTML = '<p style="color:var(--gray-600);text-align:center;padding:1.25rem;">Pick all four players above to preview ratings and head-to-head history.</p>'
-      return
-    }
-    if (new Set([a, b, c, d]).size !== 4) {
-      out.innerHTML = '<div class="alert alert-error">Each player can only be picked once.</div>'
-      return
-    }
-
-    const fullNameMap = Object.fromEntries(
-      allMembers.filter(m => m.full_name !== 'Forfeit').map(m => [m.id, m.full_name])
-    )
-    const curMatches   = allMatchesData.filter(m => m.season === CURRENT_SEASON)
-    const priorMatches = allMatchesData.filter(m => m.season !== CURRENT_SEASON)
-
-    const pv = courtPreviewStats([a, b], [c, d], {
-      currentMatches: curMatches,
-      priorMatches,
-      allMatches: allMatchesData,
-      nameById: fullNameMap
-    })
-
-    const diffCls = pv.diff < 0.75 ? 'court-diff-low' : pv.diff < 1.75 ? 'court-diff-mid' : 'court-diff-high'
-    const recText = rec => rec.allTime.played === 0
-      ? 'No all-time history together'
-      : `All-time together: ${rec.allTime.wins}–${rec.allTime.losses}` +
-        (rec.season.played > 0 ? ` (${CURRENT_SEASON}: ${rec.season.wins}–${rec.season.losses})` : '')
-
-    const teamBox = (label, p1, p2, total, rec) => `
-      <div class="bc-team-box">
-        <div class="bc-side-title" style="margin-bottom:0.35rem;">${label}</div>
-        <div class="bc-player-line"><span>${escapeHtml(fullNameMap[p1])}</span><strong>${fmt(pv.ratings[p1])}</strong></div>
-        <div class="bc-player-line"><span>${escapeHtml(fullNameMap[p2])}</span><strong>${fmt(pv.ratings[p2])}</strong></div>
-        <div class="bc-total-line"><span>Team Total</span><span>${total.toFixed(2)}</span></div>
-        <div class="bc-partner-rec">${recText(rec)}</div>
-      </div>`
-
-    const h2hHtml = pv.h2h.map(r => `
-      <div class="bc-h2h-row">
-        <span><strong>${escapeHtml(r.aName)}</strong> vs <strong>${escapeHtml(r.bName)}</strong></span>
-        <span>${r.played === 0 ? 'Never met' : `<strong>${r.aWins}–${r.bWins}</strong>`}</span>
-      </div>`).join('')
-
-    out.innerHTML = `
-      <div class="card">
-        <div class="bc-summary-head">
-          <strong>2v2 Court Preview (${escapeHtml(CURRENT_SEASON)} ratings)</strong>
-          <span class="court-diff ${diffCls}">Diff: ${pv.diff.toFixed(2)}</span>
-        </div>
-        <div class="bc-teams-compare">
-          ${teamBox('Team 1', a, b, pv.team1Total, pv.team1Record)}
-          ${teamBox('Team 2', c, d, pv.team2Total, pv.team2Record)}
-        </div>
-        <div class="bc-side-title" style="margin-bottom:0.45rem;">Head-to-Head (All-Time)</div>
-        <div class="bc-h2h-list">${h2hHtml}</div>
-      </div>`
   }
 
   // ── Aggregate records ──────────────────────────────────────────────────

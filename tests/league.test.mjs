@@ -378,7 +378,7 @@ test('fetchAllRows pages cleanly past PostgREST 1,000-row ceiling', async () => 
   }
 })
 
-test('playerHighlights, playerSeasonRank, and courtPreviewStats compute accurately', () => {
+test('playerHighlights and playerSeasonRank compute accurately', () => {
   const names = { A: 'Alice', B: 'Bob', C: 'Carl', D: 'Dave' }
   const matches = [
     {
@@ -418,16 +418,6 @@ test('playerHighlights, playerSeasonRank, and courtPreviewStats compute accurate
     now: new Date('2026-11-01T12:00:00')
   })
   assert.deepEqual(rankB, { rank: 1, total: 4 })
-
-  const pv = playerStats.courtPreviewStats(['A', 'B'], ['C', 'D'], {
-    currentMatches: matches, priorMatches: [], allMatches: matches, nameById: names
-  })
-  assert.equal(pv.team1Record.allTime.wins, 2)
-  assert.equal(pv.team1Record.allTime.losses, 0)
-  assert.equal(pv.h2h.length, 4)
-  const aVsC = pv.h2h.find(r => r.a === 'A' && r.b === 'C')
-  assert.equal(aVsC.aWins, 2)
-  assert.equal(aVsC.bWins, 0)
 })
 
 // ── 6. Static site & syntax sanity checks ────────────────────────────────
