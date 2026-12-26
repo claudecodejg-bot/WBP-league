@@ -1,0 +1,34 @@
+name: Weekly backup email
+
+on:
+  schedule:
+    # Every Tuesday at 11:23 UTC (6:23am EST / 7:23am EDT) — the morning after
+    # Monday night's matches and results.
+    - cron: '23 11 * * 2'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build the Excel archive without emailing it'
+        type: boolean
+        default: false
+
+jobs:
+  email-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Install openpyxl
+        run: python3 -m pip install --quiet openpyxl
+
+      - name: Refresh snapshot from Supabase
+        run: python3 scripts/backup-data.py
+
+      - name: Email Excel history archive
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          BACKUP_EMAIL_TO: ${{ secrets.BACKUP_EMAIL_TO }}
+        run: |
+          python3 scripts/email-history-archive.py \
+            ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}

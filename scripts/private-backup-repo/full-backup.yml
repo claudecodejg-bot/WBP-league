@@ -1,0 +1,119 @@
+# =====================================================================
+#  Copy this file into your PRIVATE backup repository as:
+#      .github/workflows/full-backup.yml
+#
+#  Why a separate PRIVATE repo?
+#    1. It holds member emails, availability, and auth_users — things
+#       that must NEVER land in the public website repository.
+#    2. Action logs on a private repo are private.
+#    3. GitHub's built-in GITHUB_TOKEN commits directly to the repo with
+#       no extra Personal Access Token to maintain or rotate.
+#
+#  Secrets to add in the PRIVATE repo (Settings -> Secrets -> Actions):
+#    SUPABASE_DB_URL       Postgres connection string from Supabase
+#                          Dashboard -> Connect -> Session pooler (IPv4)
+#                          e.g. postgresql://postgres.<ref>:<pw>@aws-0-us-east-1.pooler.supabase.com:5432/postgres
+#    SUPABASE_SECRET_KEY   Supabase secret / service_role key (optional —
+#                          needed only to also dump auth_users.json)
+# =====================================================================
+
+name: Full Supabase Backup
+
+on:
+  schedule:
+    # Daily at 09:41 UTC (4:41am EST / 5:41am EDT)
+    - cron: '41 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out backup repo
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL 17 client (pg_dump)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump public schema and all data (pg_dump)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p latest
+
+          # 1. Schema only (tables, constraints, indexes, views, RLS policies,
+          #    triggers, RPC functions) — easy to inspect and diff in git.
+          pg_dump "$SUPABASE_DB_URL" \
+            --schema=public \
+            --schema-only \
+            --no-owner \
+            --no-privileges \
+            --file=latest/public-schema.sql
+
+          # 2. Full public schema + data — single-command disaster restore:
+          #    psql "$NEW_DB_URL" -v ON_ERROR_STOP=1 -f latest/public-full.sql
+          pg_dump "$SUPABASE_DB_URL" \
+            --schema=public \
+            --no-owner \
+            --no-privileges \
+            --column-inserts \
+            --file=latest/public-full.sql
+
+          # Sanity check: refuse an empty or broken dump.
+          if [ ! -s latest/public-full.sql ]; then
+            echo "ERROR: public-full.sql is empty!" >&2
+            exit 1
+          fi
+          echo "Dumped public-schema.sql ($(wc -l < latest/public-schema.sql) lines) and public-full.sql ($(wc -l < latest/public-full.sql) lines)."
+
+      - name: Dump Supabase Auth users (optional)
+        if: ${{ secrets.SUPABASE_SECRET_KEY != '' }}
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SUPABASE_URL: https://htmrvfkaudpevmzgteyh.supabase.co
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          base = os.environ["SUPABASE_URL"]
+          key  = os.environ["SUPABASE_SECRET_KEY"]
+          users, page = [], 1
+          while True:
+              req = urllib.request.Request(
+                  f"{base}/auth/v1/admin/users?page={page}&per_page=200",
+                  headers={"apikey": key, "Authorization": "Bearer " + key, "Accept": "application/json"},
+              )
+              with urllib.request.urlopen(req, timeout=45) as resp:
+                  batch = json.load(resp)
+              got = batch.get("users", batch) if isinstance(batch, dict) else batch
+              if not got:
+                  break
+              users.extend(got)
+              if len(got) < 200:
+                  break
+              page += 1
+          users.sort(key=lambda u: str(u.get("id", "")))
+          with open("latest/auth-users.json", "w", encoding="utf-8") as f:
+              json.dump(users, f, indent=2, sort_keys=True)
+              f.write("\n")
+          print(f"Dumped {len(users)} auth users.")
+          PY
+
+      - name: Commit if anything changed
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain latest/)" ]; then
+            git add latest/
+            git commit -m "backup: $(date -u +%Y-%m-%d)"
+            git push
+            echo "Backup committed."
+          else
+            echo "No database changes since last backup."
+          fi

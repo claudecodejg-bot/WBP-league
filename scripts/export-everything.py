@@ -34,8 +34,12 @@ In bash the first line is instead:
 
     read -s -p "Supabase secret key: " SB_SECRET && echo
 
-Optional first argument: where to write. Defaults to
-~/wbp-league-backup/<today>/.
+Optional first argument: where to write. Defaults to iCloud Drive on macOS
+(~/Library/Mobile Documents/com~apple~CloudDocs/WBP-League-Backups/<today>/)
+when available, otherwise ~/wbp-league-backup/<today>/.
+
+Also generates a ready-to-run restore.sql and a human-readable .xlsx archive
+right inside the export folder alongside the JSON files.
 
 Running it with the publishable key instead is allowed and harmless -- you
 just get the public subset, and the private tables come back empty or
@@ -43,6 +47,7 @@ refused, which the summary reports honestly rather than hiding.
 """
 
 import datetime
+import importlib.util
 import json
 import os
 import pathlib
@@ -147,6 +152,21 @@ def fetch_auth_users(key):
         page += 1
 
 
+def default_backup_root():
+    icloud = pathlib.Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs"
+    if icloud.is_dir():
+        return icloud / "WBP-League-Backups"
+    return pathlib.Path.home() / "wbp-league-backup"
+
+
+def load_helper(script_name):
+    path = REPO / "scripts" / script_name
+    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def main():
     key = os.environ.get("SB_SECRET") or os.environ.get("SUPABASE_KEY")
     if not key:
@@ -154,7 +174,7 @@ def main():
 
     today = datetime.date.today().isoformat()
     target = pathlib.Path(sys.argv[1]).expanduser() if len(sys.argv) > 1 \
-        else pathlib.Path.home() / "wbp-league-backup" / today
+        else default_backup_root() / today
     target = target.resolve()
 
     # The one refusal. This output holds member emails; the repo is public.
@@ -215,6 +235,25 @@ def main():
         "Do not commit it to the WBP-league repository, which is public,\n"
         "and do not put it anywhere shared.\n\n"
         "manifest.json lists what was exported and what was refused.\n")
+
+    # Companion outputs right inside the export folder:
+    #   1) restore.sql — single-file FK- and trigger-safe Postgres restore
+    #   2) WBP-league-history-<today>.xlsx — human-readable workbook
+    try:
+        restore_mod = load_helper("restore-from-json.py")
+        sql_text, _, _ = restore_mod.build_restore_sql(target, include_auth_id=False)
+        (target / "restore.sql").write_text(sql_text, encoding="utf-8")
+        print(f"  wrote    restore.sql")
+    except Exception as e:
+        print(f"  skipped  restore.sql ({e})")
+
+    try:
+        archive_mod = load_helper("make-history-archive.py")
+        xlsx_path = target / f"WBP-league-history-{today}.xlsx"
+        archive_mod.build_workbook(str(target), str(xlsx_path))
+        print(f"  wrote    {xlsx_path.name}")
+    except Exception as e:
+        print(f"  skipped  .xlsx archive ({e})")
 
     total = sum(counts.values())
     print(f"\n{total} rows across {len(counts)} files -> {target}")
