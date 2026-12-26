@@ -136,19 +136,25 @@ export async function initNav(activePage) {
       .eq('auth_id', session.user.id)
       .single()
     if (member?.is_admin) {
-      const existing = links.querySelector('a[data-page="scheduler"]')
-      if (existing) {
-        const li = existing.closest('li')
-        if (li && li.style.display === 'none') li.style.display = ''
-      } else {
-        const schedLi = document.createElement('li')
-        const schedA = document.createElement('a')
-        schedA.href = 'scheduler.html'
-        schedA.dataset.page = 'scheduler'
-        schedA.textContent = 'Scheduler'
-        if (activePage === 'scheduler') schedA.classList.add('active')
-        schedLi.appendChild(schedA)
-        links.appendChild(schedLi)
+      const adminItems = [
+        ['scheduler', 'scheduler.html', 'Scheduler'],
+        ['admin',     'admin.html',     'Admin'],
+      ]
+      for (const [page, href, label] of adminItems) {
+        const existing = links.querySelector(`a[data-page="${page}"]`)
+        if (existing) {
+          const li = existing.closest('li')
+          if (li && li.style.display === 'none') li.style.display = ''
+        } else {
+          const itemLi = document.createElement('li')
+          const itemA = document.createElement('a')
+          itemA.href = href
+          itemA.dataset.page = page
+          itemA.textContent = label
+          if (activePage === page) itemA.classList.add('active')
+          itemLi.appendChild(itemA)
+          links.appendChild(itemLi)
+        }
       }
     }
   } catch { /* non-fatal */ }

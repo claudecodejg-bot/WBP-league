@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://wbpleague.com/availability.html">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=11f356a2">
+  <link rel="stylesheet" href="css/style.css?v=30b8a8e9">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -78,9 +78,9 @@
 </script>
 
 <script type="module">
-  import { requireLogin, getCurrentMember, initNav } from './js/auth.js?v=339c5521'
-  import { UNOFFICIAL_WEEKS } from './js/config.js?v=9754fcfe'
-  import { upcomingWeeks, isUnofficialWeek } from './js/season-weeks.js?v=9658b08f'
+  import { requireLogin, getCurrentMember, initNav } from './js/auth.js?v=6b256bc3'
+  import { UNOFFICIAL_WEEKS } from './js/config.js?v=7b7d7d39'
+  import { upcomingWeeks, isUnofficialWeek } from './js/season-weeks.js?v=bce9709c'
 
   // First Monday that counts towards the standings: the one after the last
   // warm-up week. Only shown while a warm-up week is still on the form —
@@ -99,7 +99,7 @@
       'Please fill in the warm-up weeks too, so we can set the courts.'
     el.hidden = false
   }
-  import { loadAvailability, loadAvailabilityTally, loadAdminAvailability } from './js/availability.js?v=68ad88ff'
+  import { loadAvailability, loadAvailabilityTally, loadAdminAvailability } from './js/availability.js?v=60f3f1f9'
 
   ;(async () => {
     initNav('availability')

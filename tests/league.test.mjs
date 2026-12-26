@@ -63,6 +63,7 @@ const settle      = await importMod('js/settle.js')
 const vinnys      = await importMod('js/vinnys.js')
 const wagerAwards  = await importMod('js/wager-awards.js')
 const editSchedule = await importMod('js/edit-schedule.js')
+const push         = await importMod('js/push.js')
 const calendar     = await importMod('js/calendar.js')
 const playerStats  = await importMod('js/player-stats.js')
 const supaClient   = await importMod('js/supabase-client.js')
@@ -420,6 +421,34 @@ test('playerHighlights and playerSeasonRank compute accurately', () => {
   assert.deepEqual(rankB, { rank: 1, total: 4 })
 })
 
+test('web push VAPID key, URL validation, and platform detection work accurately', () => {
+  const keyBytes = push.urlBase64ToUint8Array(config.PUSH_VAPID_PUBLIC_KEY)
+  assert.equal(keyBytes.length, 65, 'VAPID public key must decode to 65-byte uncompressed P-256 point')
+  assert.equal(keyBytes[0], 4, 'uncompressed EC point must start with 0x04')
+
+  assert.equal(push.safeAlertUrl('index.html'), 'index.html')
+  assert.equal(push.safeAlertUrl('admin.html?alert=courts'), 'admin.html?alert=courts')
+  assert.equal(push.safeAlertUrl('https://evil.example/phish'), 'index.html')
+  assert.equal(push.safeAlertUrl('javascript:alert(1)'), 'index.html')
+
+  assert.equal(push.detectPushSupport({
+    serviceWorker: true, pushManager: true, notification: true,
+    permission: 'default', isIOS: false, isStandalone: false
+  }), 'ready')
+  assert.equal(push.detectPushSupport({
+    serviceWorker: true, pushManager: false, notification: false,
+    permission: 'default', isIOS: true, isStandalone: false
+  }), 'ios_needs_install')
+  assert.equal(push.detectPushSupport({
+    serviceWorker: true, pushManager: true, notification: true,
+    permission: 'denied', isIOS: false, isStandalone: true
+  }), 'denied')
+  assert.equal(push.detectPushSupport({
+    serviceWorker: false, pushManager: false, notification: false,
+    permission: 'default', isIOS: false, isStandalone: false
+  }), 'unsupported')
+})
+
 // ── 6. Static site & syntax sanity checks ────────────────────────────────
 
 test('HTML and JS files have no ghost spinner classes, UTC date bugs, or broken local references', () => {
@@ -462,6 +491,9 @@ test('HTML and JS files have no ghost spinner classes, UTC date bugs, or broken 
     // Syntax check every JS file with node --check
     execFileSync(process.execPath, ['--check', full], { stdio: 'pipe' })
   }
+
+  // Syntax-check service worker too
+  execFileSync(process.execPath, ['--check', path.join(ROOT, 'sw.js')], { stdio: 'pipe' })
 
   // No personal Gmail addresses committed in public SQL files
   const sqlDir = path.join(ROOT, 'sql')

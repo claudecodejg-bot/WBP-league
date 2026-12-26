@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/standings.html">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=11f356a2">
+  <link rel="stylesheet" href="css/style.css?v=30b8a8e9">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -76,12 +76,12 @@
 <footer>Weed Beach Paddle &mdash; the WBP League, Darien CT &middot; &copy; <span id="footer-year"></span></footer>
 
 <script type="module">
-  import { initNav } from './js/auth.js?v=339c5521'
+  import { initNav } from './js/auth.js?v=6b256bc3'
   import { supabase, fetchAllMatches, connectionErrorHtml, escapeHtml } from './js/supabase-client.js?v=f799637d'
-  import { CURRENT_SEASON, ELIGIBILITY_START } from './js/config.js?v=9754fcfe'
-  import { computeMemberStats, computeCurrentSeasonStats, applyEligibility, isWinner, fmt } from './js/scoring.js?v=022219bb'
+  import { CURRENT_SEASON, ELIGIBILITY_START } from './js/config.js?v=7b7d7d39'
+  import { computeMemberStats, computeCurrentSeasonStats, applyEligibility, isWinner, fmt } from './js/scoring.js?v=f44353b2'
   import { fetchVinnys, leaderboard, nightsHeld, fetchRecordedTotals, boardFromTotals,
-           fetchAllRecordedTotals, allTimeBoard } from './js/vinnys.js?v=21ccd786'
+           fetchAllRecordedTotals, allTimeBoard } from './js/vinnys.js?v=20b263c2'
   import { fetchPaddleHomie, homieBoard } from './js/homie.js?v=63cfc34e'
   import { fetchWagerAwards, wagerRows, wagerBoards, money as wagerMoney }
     from './js/wager-awards.js?v=f62dfc68'

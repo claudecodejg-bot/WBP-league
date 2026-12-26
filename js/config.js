@@ -123,3 +123,9 @@ export const BREAKING_NEWS = null
 //     hotspot: { x: 50, y: 62, label: 'Tap the jersey', says: 'something' }
 //   }
 export const HOLIDAY_BANNER = null
+
+// ── Web Push Notifications (Phone App Alerts) ───────────────────────────
+// Public VAPID key (safe to publish). The matching private key lives ONLY
+// in Supabase Edge Function Secrets (VAPID_PRIVATE_KEY), never in git.
+export const PUSH_VAPID_PUBLIC_KEY =
+  'BANpN7N4MC9HIum1SaMUDZUqHtQ1vDsjlHmg1_CSQZeCo_kUJoR-uSQfMjplKhBEndcFua3lFF91pe_rrZMrr8g'

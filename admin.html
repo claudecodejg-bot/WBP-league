@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://wbpleague.com/admin.html">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=11f356a2">
+  <link rel="stylesheet" href="css/style.css?v=30b8a8e9">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -51,7 +51,15 @@
 
 <main>
   <h1 class="page-title">Admin Panel</h1>
-  <p class="page-subtitle">Enter match results and review member availability.</p>
+  <p class="page-subtitle">Send phone alerts, review member availability, and enter match results.</p>
+
+  <!-- Phone push alerts -->
+  <div class="card">
+    <div class="card-title">&#128276; Send Phone Alert</div>
+    <div id="admin-push-container">
+      <div class="loading-state"><div class="spinner"></div> Loading…</div>
+    </div>
+  </div>
 
   <!-- Member availability overview -->
   <div class="card">
@@ -82,15 +90,15 @@
 <footer>Weed Beach Paddle &mdash; the WBP League, Darien CT &middot; &copy; <span id="footer-year"></span></footer>
 
 <script type="module">
-  import { requireAdmin, initNav } from './js/auth.js?v=339c5521'
-  import { initAdmin } from './js/admin.js?v=4875a5aa'
+  import { requireAdmin, initNav } from './js/auth.js?v=6b256bc3'
+  import { initAdmin } from './js/admin.js?v=c4fac2e9'
 
   async function init() {
     const member = await requireAdmin()
     if (!member) return  // redirected
 
     initNav('admin')
-    initAdmin()
+    initAdmin(member)
   }
 
   init()

@@ -3,14 +3,17 @@
 // =============================================
 
 import { supabase, escapeHtml as esc } from './supabase-client.js?v=f799637d'
-import { CURRENT_SEASON } from './config.js?v=9754fcfe'
-import { isWinner, matchScore, fmt } from './scoring.js?v=022219bb'
-import { loadAdminAvailability } from './availability.js?v=68ad88ff'
-import { toISODate } from './season-weeks.js?v=9658b08f'
+import { CURRENT_SEASON } from './config.js?v=7b7d7d39'
+import { isWinner, matchScore, fmt } from './scoring.js?v=f44353b2'
+import { loadAdminAvailability } from './availability.js?v=60f3f1f9'
+import { toISODate } from './season-weeks.js?v=bce9709c'
+import { initPushAdmin } from './push-admin.js?v=4d9f012b'
 
 let allMembers = []
 
-export async function initAdmin() {
+export async function initAdmin(adminMember) {
+  initPushAdmin(document.getElementById('admin-push-container'), adminMember)
+
   // Load members for dropdowns
   const { data, error } = await supabase
     .from('members')
