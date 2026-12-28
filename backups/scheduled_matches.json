@@ -78,6 +78,38 @@
   {
     "courts": [
       {
+        "location": "MSX",
+        "team1": [
+          "Walsh",
+          "D'Acunto"
+        ],
+        "team2": [
+          "Rockman",
+          "McCarthy"
+        ],
+        "time": "7:00 PM"
+      },
+      {
+        "location": "MSX",
+        "team1": [
+          "Alpetkin",
+          "Ridder"
+        ],
+        "team2": [
+          "Luecke",
+          "Rayhill"
+        ],
+        "time": "7:00 PM"
+      }
+    ],
+    "created_at": "2026-12-26T18:04:45.594626+00:00",
+    "id": "84d4efd3-f5dc-44b7-9036-127376751138",
+    "played_on": "2026-12-28",
+    "week_label": "Monday, December 28, 2026"
+  },
+  {
+    "courts": [
+      {
         "location": "Woodway CC",
         "team1": [
           "D'Acunto",
