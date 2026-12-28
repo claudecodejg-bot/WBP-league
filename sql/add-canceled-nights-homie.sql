@@ -41,9 +41,11 @@ CREATE POLICY "Admins manage canceled nights"
     EXISTS (SELECT 1 FROM public.members WHERE auth_id = auth.uid() AND is_admin = true)
   );
 
--- Record Monday, Dec 28, 2026 storm cancellation
+-- Record 2026-27 canceled Mondays (Dec 14 and Dec 28)
 INSERT INTO public.canceled_nights (season, played_on, reason)
-VALUES ('2026-27', '2026-12-28', 'Storm')
+VALUES
+  ('2026-27', '2026-12-14', 'Canceled'),
+  ('2026-27', '2026-12-28', 'Storm')
 ON CONFLICT (played_on) DO NOTHING;
 
 -- Update paddle_homie() to include canceled nights

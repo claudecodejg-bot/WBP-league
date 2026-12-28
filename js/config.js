@@ -94,7 +94,7 @@ export const BREAKING_NEWS = {
 
 // Dates (YYYY-MM-DD) whose scheduled night was canceled so pairings and
 // betting boards for that night stay hidden even if a schedule row exists.
-export const CANCELED_NIGHTS = ['2026-12-28']
+export const CANCELED_NIGHTS = ['2026-12-14', '2026-12-28']
 
 // ── The write-ups ─────────────────────────────────────────────
 // They used to live here as a single WEEKLY_WRITEUP that had to be taken
