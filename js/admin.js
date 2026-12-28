@@ -5,7 +5,7 @@
 import { supabase, escapeHtml as esc } from './supabase-client.js?v=f799637d'
 import { CURRENT_SEASON } from './config.js?v=20af7d94'
 import { isWinner, matchScore, fmt } from './scoring.js?v=e8cfd47b'
-import { loadAdminAvailability } from './availability.js?v=56341498'
+import { loadAdminAvailability } from './availability.js?v=b26ceb9d'
 import { toISODate } from './season-weeks.js?v=14bccd07'
 import { initPushAdmin } from './push-admin.js?v=ddda6f89'
 

@@ -3,7 +3,7 @@
 // =============================================
 
 import { supabase, escapeHtml } from './supabase-client.js?v=f799637d'
-import { CURRENT_SEASON } from './config.js?v=20af7d94'
+import { CURRENT_SEASON, CANCELED_NIGHTS } from './config.js?v=20af7d94'
 import { upcomingWeeks, isUnofficialWeek, toISODate } from './season-weeks.js?v=14bccd07'
 
 // Remember the options each tally container was rendered with ({ limit, copy })
@@ -29,7 +29,7 @@ function weekLabel(monday) {
 
 export async function loadAvailability(memberId, isAdmin) {
   const container = document.getElementById('availability-container')
-  const weeks = upcomingWeeks()
+  const weeks = upcomingWeeks().filter(d => !CANCELED_NIGHTS.includes(toISO(d)))
   const weekKeys = weeks.map(toISO)
 
   // Load existing availability responses for this member
@@ -300,7 +300,8 @@ export async function loadAvailabilityTally(container, opts) {
   const effective = opts !== undefined ? opts : (_tallyOpts.get(container) || {})
   _tallyOpts.set(container, effective)
   const { limit = null, copy = false } = effective
-  const weeks = limit ? upcomingWeeks().slice(0, limit) : upcomingWeeks()
+  const activeWeeks = upcomingWeeks().filter(d => !CANCELED_NIGHTS.includes(toISO(d)))
+  const weeks = limit ? activeWeeks.slice(0, limit) : activeWeeks
   const weekKeys = weeks.map(toISO)
 
   const members = await getCurrentSeasonMembers()
@@ -382,7 +383,7 @@ export async function loadAvailabilityTally(container, opts) {
  * with editable dropdowns so admin can set availability on behalf of members.
  */
 export async function loadAdminAvailability(container) {
-  const weeks = upcomingWeeks()
+  const weeks = upcomingWeeks().filter(d => !CANCELED_NIGHTS.includes(toISO(d)))
   const weekKeys = weeks.map(toISO)
 
   const [members, availRes] = await Promise.all([
