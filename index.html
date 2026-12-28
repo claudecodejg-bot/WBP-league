@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=30b8a8e9">
+  <link rel="stylesheet" href="css/style.css?v=727a7b65">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -190,15 +190,15 @@
 <script type="module">
   import { initNav, getCurrentMember } from './js/auth.js?v=6b256bc3'
   import { supabase, fetchAllMatches, escapeHtml as esc } from './js/supabase-client.js?v=f799637d'
-  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, ELIGIBILITY_START, BREAKING_NEWS, CANCELED_NIGHTS, HOLIDAY_BANNER, AVAILABILITY_END } from './js/config.js?v=20af7d94'
-  import { computeCurrentSeasonStats, applyEligibility, isWinner, fmt, winnerFirst } from './js/scoring.js?v=e8cfd47b'
-  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=486757fa'
+  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, ELIGIBILITY_START, BREAKING_NEWS, CANCELED_NIGHTS, HOLIDAY_BANNER, AVAILABILITY_END } from './js/config.js?v=cecfae01'
+  import { computeCurrentSeasonStats, applyEligibility, isWinner, fmt, winnerFirst } from './js/scoring.js?v=18feae41'
+  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=434c1683'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   import { currentWriteup, writeupHtml } from './js/writeups.js?v=0e14faea'
-  import { openEditScheduleModal } from './js/edit-schedule.js?v=cbc10c0c'
-  import { upcomingWeeks, toISODate } from './js/season-weeks.js?v=14bccd07'
+  import { openEditScheduleModal } from './js/edit-schedule.js?v=3f02cf2a'
+  import { upcomingWeeks, toISODate } from './js/season-weeks.js?v=3c79d945'
   import { downloadCourtIcs } from './js/calendar.js?v=9a3df000'
-  import { renderHomePushCard } from './js/push.js?v=1dfd32d5'
+  import { renderHomePushCard } from './js/push.js?v=6de887c0'
   initNav('home')
 
   // Entering a score is open to the whole league, so the shortcuts to it are
@@ -381,6 +381,14 @@
       return
     }
 
+    const img = n.image
+    const photoHtml = img ? `
+      <figure class="breaking-photo">
+        <img src="${esc(img.src)}" alt="${esc(img.alt || '')}"
+             width="${Number(img.width) || 1000}" height="${Number(img.height) || 1778}"
+             decoding="async">
+      </figure>` : ''
+
     el.innerHTML = `
       <section class="breaking" role="alert">
         <div class="breaking-bar">
@@ -394,7 +402,8 @@
           ${(n.body || []).map(t => `<p class="breaking-body">${esc(t)}</p>`).join('')}
           ${n.footer ? `<p class="breaking-footer">${esc(n.footer)}</p>` : ''}
         </div>
-      </section>`
+      </section>
+      ${photoHtml}`
   }
 
   // ── The write-up ────────────────────────────────────────────

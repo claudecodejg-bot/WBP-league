@@ -3,11 +3,11 @@
 // =============================================
 
 import { supabase, escapeHtml as esc } from './supabase-client.js?v=f799637d'
-import { CURRENT_SEASON } from './config.js?v=20af7d94'
-import { isWinner, matchScore, fmt } from './scoring.js?v=e8cfd47b'
-import { loadAdminAvailability } from './availability.js?v=b26ceb9d'
-import { toISODate } from './season-weeks.js?v=14bccd07'
-import { initPushAdmin } from './push-admin.js?v=ddda6f89'
+import { CURRENT_SEASON } from './config.js?v=cecfae01'
+import { isWinner, matchScore, fmt } from './scoring.js?v=18feae41'
+import { loadAdminAvailability } from './availability.js?v=fb3b499f'
+import { toISODate } from './season-weeks.js?v=3c79d945'
+import { initPushAdmin } from './push-admin.js?v=d9bddf71'
 
 let allMembers = []
 

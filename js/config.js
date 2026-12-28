@@ -83,6 +83,12 @@ export const BREAKING_NEWS = {
     'Monday night\u2019s matches have been canceled due to the storm. Stay safe and warm \u2014 we\u2019ll see everyone next week.'
   ],
   footer: 'All pairings for Monday, Dec 28 have been removed.',
+  image: {
+    src:    'banners/palm-desert-2026.jpg',
+    alt:    'Sunny desert golf course collage reading Happy Holidays from Palm Desert! Best, The Commish',
+    width:  1000,
+    height: 1778
+  },
   hideWhenScheduledAfter: '2026-12-28'
 }
 
