@@ -6,7 +6,7 @@
 //  behind the admin check.
 // =============================================
 import { supabase } from './supabase-client.js?v=f799637d'
-import { SEASON_START } from './config.js?v=7b7d7d39'
+import { SEASON_START } from './config.js?v=6aa59ddb'
 
 // "Forfeit" is a placeholder member used to record a walkover, not a person,
 // so it must never appear in a tally of who went out.

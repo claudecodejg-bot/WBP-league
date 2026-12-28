@@ -75,7 +75,20 @@ export const MIN_SEED_MATCHES = 4
 //
 // `body` is an array of paragraphs. `footer` is the small italic
 // sign-off. Everything is escaped before it is written, so no HTML.
-export const BREAKING_NEWS = null
+export const BREAKING_NEWS = {
+  kicker:   'Weather Alert',
+  headline: 'Monday Night Paddle — CANCELED',
+  sub:      'Monday, December 28, 2026',
+  body: [
+    'Monday night\u2019s matches have been canceled due to the storm. Stay safe and warm \u2014 we\u2019ll see everyone next week.'
+  ],
+  footer: 'All pairings for Monday, Dec 28 have been removed.',
+  until:  '2026-12-29'
+}
+
+// Dates (YYYY-MM-DD) whose scheduled night was canceled so pairings and
+// betting boards for that night stay hidden even if a schedule row exists.
+export const CANCELED_NIGHTS = ['2026-12-28']
 
 // ── The write-ups ─────────────────────────────────────────────
 // They used to live here as a single WEEKLY_WRITEUP that had to be taken

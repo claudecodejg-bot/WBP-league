@@ -3,14 +3,14 @@
 //  Shared by player.html and matchups.html.
 // =============================================
 
-import { CURRENT_SEASON, ELIGIBILITY_START } from './config.js?v=7b7d7d39'
+import { CURRENT_SEASON, ELIGIBILITY_START } from './config.js?v=6aa59ddb'
 import {
   computeMemberStats,
   computeCurrentSeasonStats,
   applyEligibility,
   isWinner,
   matchScore
-} from './scoring.js?v=f44353b2'
+} from './scoring.js?v=9f9beaee'
 
 const NOT_A_PERSON = 'Forfeit'
 

@@ -30,7 +30,7 @@
 //  tables in one transaction, which no RLS policy can express.
 
 import { supabase, escapeHtml, connectionErrorHtml } from './supabase-client.js?v=f799637d'
-import { CURRENT_SEASON } from './config.js?v=7b7d7d39'
+import { CURRENT_SEASON, CANCELED_NIGHTS } from './config.js?v=6aa59ddb'
 import { fetchWagerAwards, wagerRows, wagerBoards } from './wager-awards.js?v=f62dfc68'
 
 let _container = null
@@ -166,7 +166,7 @@ async function fetchAll() {
 
   _awards = awards
 
-  _courts   = courtsRes.data || []
+  _courts   = (courtsRes.data || []).filter(c => !CANCELED_NIGHTS.includes(c.played_on))
   _nameById = Object.fromEntries((membersRes.data || []).map(m => [m.id, m.full_name]))
 
   const courtIds = _courts.map(c => c.id)

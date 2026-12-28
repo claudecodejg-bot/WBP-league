@@ -3,8 +3,8 @@
 // =============================================
 
 import { supabase, escapeHtml } from './supabase-client.js?v=f799637d'
-import { CURRENT_SEASON } from './config.js?v=7b7d7d39'
-import { upcomingWeeks, isUnofficialWeek, toISODate } from './season-weeks.js?v=bce9709c'
+import { CURRENT_SEASON } from './config.js?v=6aa59ddb'
+import { upcomingWeeks, isUnofficialWeek, toISODate } from './season-weeks.js?v=bd5cbe26'
 
 // Remember the options each tally container was rendered with ({ limit, copy })
 // so post-save refreshes preserve member limits and admin Copy buttons.
