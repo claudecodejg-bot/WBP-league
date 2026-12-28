@@ -83,7 +83,7 @@ export const BREAKING_NEWS = {
     'Monday night\u2019s matches have been canceled due to the storm. Stay safe and warm \u2014 we\u2019ll see everyone next week.'
   ],
   footer: 'All pairings for Monday, Dec 28 have been removed.',
-  until:  '2026-12-29'
+  hideWhenScheduledAfter: '2026-12-28'
 }
 
 // Dates (YYYY-MM-DD) whose scheduled night was canceled so pairings and

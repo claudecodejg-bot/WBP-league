@@ -71,6 +71,11 @@
 
 <main class="main-wide">
 
+  <!-- Temporary breaking / weather alert. Placed at the very top so async
+       sections below it (write-up, availability nudge) never shove it off
+       the screen on mobile. Driven by BREAKING_NEWS in js/config.js. -->
+  <div id="breaking-container"></div>
+
   <!-- New season welcome. First thing on the page, with league photographs
        rotating behind it. The copy is rewritten several times as the clock
        and then the data decide what the season actually is, so it lives in
@@ -109,10 +114,6 @@
   <!-- Seasonal. Driven by HOLIDAY_BANNER in js/config.js; set that to
        null and this fills with nothing. -->
   <div id="holiday-container"></div>
-
-  <!-- Temporary. Driven by BREAKING_NEWS in js/config.js; set that to
-       null and this fills with nothing. -->
-  <div id="breaking-container"></div>
 
   <!-- Shortcuts to the Results page. Their own row, above the courts: they
        used to be drawn inside the night's card, which meant every way that
@@ -189,15 +190,15 @@
 <script type="module">
   import { initNav, getCurrentMember } from './js/auth.js?v=6b256bc3'
   import { supabase, fetchAllMatches, escapeHtml as esc } from './js/supabase-client.js?v=f799637d'
-  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, ELIGIBILITY_START, BREAKING_NEWS, CANCELED_NIGHTS, HOLIDAY_BANNER, AVAILABILITY_END } from './js/config.js?v=6aa59ddb'
-  import { computeCurrentSeasonStats, applyEligibility, isWinner, fmt, winnerFirst } from './js/scoring.js?v=9f9beaee'
-  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=33d0f450'
+  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, ELIGIBILITY_START, BREAKING_NEWS, CANCELED_NIGHTS, HOLIDAY_BANNER, AVAILABILITY_END } from './js/config.js?v=20af7d94'
+  import { computeCurrentSeasonStats, applyEligibility, isWinner, fmt, winnerFirst } from './js/scoring.js?v=e8cfd47b'
+  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=486757fa'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   import { currentWriteup, writeupHtml } from './js/writeups.js?v=0e14faea'
-  import { openEditScheduleModal } from './js/edit-schedule.js?v=12fb2b37'
-  import { upcomingWeeks, toISODate } from './js/season-weeks.js?v=bd5cbe26'
+  import { openEditScheduleModal } from './js/edit-schedule.js?v=cbc10c0c'
+  import { upcomingWeeks, toISODate } from './js/season-weeks.js?v=14bccd07'
   import { downloadCourtIcs } from './js/calendar.js?v=9a3df000'
-  import { renderHomePushCard } from './js/push.js?v=0196bb4e'
+  import { renderHomePushCard } from './js/push.js?v=1dfd32d5'
   initNav('home')
 
   // Entering a score is open to the whole league, so the shortcuts to it are
@@ -374,7 +375,11 @@
     const el = document.getElementById('breaking-container')
     if (!el || !BREAKING_NEWS) return
     const n = BREAKING_NEWS
-    if (n.until && localDate() > n.until) return
+    if (n.until && localDate() > n.until) { el.innerHTML = ''; return }
+    if (n.hideWhenScheduledAfter && _latestScheduledOn && _latestScheduledOn > n.hideWhenScheduledAfter) {
+      el.innerHTML = ''
+      return
+    }
 
     el.innerHTML = `
       <section class="breaking" role="alert">
@@ -625,6 +630,7 @@
       await renderUpcoming()
     } finally {
       _upcomingDone = true
+      renderBreaking()
       paintNudge()
       renderWriteup()
     }

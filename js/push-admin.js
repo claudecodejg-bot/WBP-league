@@ -3,15 +3,15 @@
 // =============================================
 
 import { supabase, escapeHtml as esc } from './supabase-client.js?v=f799637d'
-import { CURRENT_SEASON } from './config.js?v=6aa59ddb'
-import { upcomingWeeks, toISODate } from './season-weeks.js?v=bd5cbe26'
+import { CURRENT_SEASON } from './config.js?v=20af7d94'
+import { upcomingWeeks, toISODate } from './season-weeks.js?v=14bccd07'
 import {
   detectPushSupport,
   getLocalSubscription,
   subscribeDevice,
   unsubscribeDevice,
   safeAlertUrl,
-} from './push.js?v=0196bb4e'
+} from './push.js?v=1dfd32d5'
 
 const TEMPLATES = {
   courts: {

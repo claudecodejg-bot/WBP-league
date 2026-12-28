@@ -30,7 +30,7 @@
 //  tables in one transaction, which no RLS policy can express.
 
 import { supabase, escapeHtml, connectionErrorHtml } from './supabase-client.js?v=f799637d'
-import { CURRENT_SEASON, CANCELED_NIGHTS } from './config.js?v=6aa59ddb'
+import { CURRENT_SEASON, CANCELED_NIGHTS } from './config.js?v=20af7d94'
 import { fetchWagerAwards, wagerRows, wagerBoards } from './wager-awards.js?v=f62dfc68'
 
 let _container = null
