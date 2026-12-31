@@ -190,15 +190,15 @@
 <script type="module">
   import { initNav, getCurrentMember } from './js/auth.js?v=6b256bc3'
   import { supabase, fetchAllMatches, escapeHtml as esc } from './js/supabase-client.js?v=f799637d'
-  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, ELIGIBILITY_START, BREAKING_NEWS, CANCELED_NIGHTS, HOLIDAY_BANNER, AVAILABILITY_END } from './js/config.js?v=7a8a0411'
-  import { computeCurrentSeasonStats, applyEligibility, isWinner, fmt, winnerFirst } from './js/scoring.js?v=887a6963'
-  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=18fced92'
+  import { CURRENT_SEASON, NEXT_SEASON_LABEL, NEXT_SEASON_START, ELIGIBILITY_START, BREAKING_NEWS, CANCELED_NIGHTS, HOLIDAY_BANNER, AVAILABILITY_END } from './js/config.js?v=0b4a54ec'
+  import { computeCurrentSeasonStats, applyEligibility, isWinner, fmt, winnerFirst } from './js/scoring.js?v=c2f09b47'
+  import { fetchVinnys, leaderboard, attendeesOn, nightsHeld, NOT_A_PERSON } from './js/vinnys.js?v=8a2b8d4a'
   import { startHero } from './js/hero.js?v=5f4eef9b'
   import { currentWriteup, writeupHtml } from './js/writeups.js?v=0e14faea'
-  import { openEditScheduleModal } from './js/edit-schedule.js?v=0a2d7e5a'
-  import { upcomingWeeks, toISODate } from './js/season-weeks.js?v=80c92ad0'
+  import { openEditScheduleModal } from './js/edit-schedule.js?v=c63b4351'
+  import { upcomingWeeks, toISODate } from './js/season-weeks.js?v=610c1ada'
   import { downloadCourtIcs } from './js/calendar.js?v=9a3df000'
-  import { renderHomePushCard } from './js/push.js?v=22b89ebf'
+  import { renderHomePushCard } from './js/push.js?v=69a7b598'
   initNav('home')
 
   // Entering a score is open to the whole league, so the shortcuts to it are
