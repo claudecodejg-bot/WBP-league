@@ -3,9 +3,9 @@
 // =============================================
 
 import { supabase, fetchAllMatches } from './supabase-client.js?v=f799637d'
-import { SEASON_START, CURRENT_SEASON, MIN_SEED_MATCHES } from './config.js?v=0b4a54ec'
-import { upcomingWeeks, toISODate } from './season-weeks.js?v=610c1ada'
-import { computeCurrentSeasonStats, isWinner } from './scoring.js?v=c2f09b47'
+import { SEASON_START, CURRENT_SEASON, MIN_SEED_MATCHES } from './config.js?v=5f518368'
+import { upcomingWeeks, toISODate } from './season-weeks.js?v=78683e31'
+import { computeCurrentSeasonStats, isWinner } from './scoring.js?v=8b5b9a86'
 
 // ── Tuning ───────────────────────────────────
 // These were chosen by replaying all 21 seasons of real match history and

@@ -4801,11 +4801,7 @@ footer {
    Full width would put one phone picture between the season panel and
    everything else on the page. */
 .holiday-portrait {
-  /* Tied to the height of the window as well as its width: this picture
-     is more than twice as tall as it is wide, so a width that looks
-     modest still runs off the bottom of a short screen. 31vh of width is
-     about 67vh of picture at this one's shape. */
-  max-width: min(22rem, 31vh);
+  max-width: min(26rem, 100%, 44vh);
   margin-left: auto;
   margin-right: auto;
 }
