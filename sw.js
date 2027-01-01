@@ -52,7 +52,7 @@ self.addEventListener('notificationclick', event => {
   event.notification.close()
 
   const rawUrl = event.notification?.data?.url || 'index.html'
-  const safePath = /^[a-z0-9_-]+\.html(\?[a-z0-9_=&%-]*)?$/i.test(rawUrl)
+  const safePath = /^[a-z0-9_-]+\.html(\?[a-z0-9_=&%-]*)?(#[a-z0-9_-]+)?$/i.test(rawUrl)
     ? rawUrl
     : 'index.html'
   const targetUrl = new URL(safePath, self.registration.scope).href

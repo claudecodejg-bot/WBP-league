@@ -10,7 +10,7 @@
 //     been added to the Home Screen and opened from that icon.
 
 import { supabase, escapeHtml as esc } from './supabase-client.js?v=f799637d'
-import { PUSH_VAPID_PUBLIC_KEY } from './config.js?v=5f518368'
+import { PUSH_VAPID_PUBLIC_KEY } from './config.js?v=5aa34992'
 
 const DISMISS_KEY  = 'wbpPushPromptDismissedAt'
 const DISMISS_DAYS = 14
@@ -36,7 +36,7 @@ export function urlBase64ToUint8Array(base64String) {
 export function safeAlertUrl(raw) {
   if (typeof raw !== 'string') return 'index.html'
   const trimmed = raw.trim()
-  return /^[a-z0-9_-]+\.html(\?[a-z0-9_=&%-]*)?$/i.test(trimmed) ? trimmed : 'index.html'
+  return /^[a-z0-9_-]+\.html(\?[a-z0-9_=&%-]*)?(#[a-z0-9_-]+)?$/i.test(trimmed) ? trimmed : 'index.html'
 }
 
 function defaultEnv() {

@@ -75,7 +75,19 @@ export const MIN_SEED_MATCHES = 4
 //
 // `body` is an array of paragraphs. `footer` is the small italic
 // sign-off. Everything is escaped before it is written, so no HTML.
-export const BREAKING_NEWS = null
+export const BREAKING_NEWS = {
+  theme:    'announce',
+  kicker:   'Happy New Year · New Feature',
+  headline: 'Schedule a League Padel Match!',
+  sub:      'Now Live on WBP League',
+  body: [
+    'Happy New Year, fellas! A few of us have been playing Padel, so we\u2019ve added a pickup-game scheduler right here on the home page.',
+    'Tap \u201cSchedule a League Padel Match\u201d below, pick a date, time, and club (The Sports Haus or Ox Ridge), and it posts straight to the site and sends a phone alert to the league.',
+    'The first 4 players lock in Court 1 \u2014 and if 4 more join the waitlist, we spin up Court 2 (and so on). Make sure to tap \u201cEnable Alerts\u201d below so you get pinged when games pop up!'
+  ],
+  cta:    { label: 'Go to League Padel \u2193', href: '#padel-games' },
+  footer: 'See you on the courts in 2027!'
+}
 
 // Dates (YYYY-MM-DD) whose scheduled night was canceled so pairings and
 // betting boards for that night stay hidden even if a schedule row exists.

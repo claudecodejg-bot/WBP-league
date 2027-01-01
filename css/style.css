@@ -4760,6 +4760,27 @@ footer {
   height: auto;
 }
 
+.breaking-announce {
+  background: linear-gradient(135deg, #163e26 0%, #1f5c38 55%, #2b7a4b 100%);
+  box-shadow: 0 4px 22px rgba(22, 62, 38, 0.32);
+  animation: none;
+}
+.breaking-announce .breaking-siren { animation: none; opacity: 1; }
+.breaking-announce .breaking-sub { color: #ffe39b; }
+.breaking-cta-wrap { margin-top: 0.9rem; }
+.breaking-cta {
+  display: inline-block;
+  background: #fff;
+  color: #163e26;
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding: 0.5rem 1.05rem;
+  border-radius: 999px;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.breaking-cta:hover { background: #f3f7f4; }
+
 /* =============================================
    Holiday banner — SEASONAL
    Driven by HOLIDAY_BANNER in js/config.js. Setting that to null removes
@@ -5524,4 +5545,234 @@ footer {
     justify-content: flex-end;
     margin-top: 0.25rem;
   }
+}
+
+/* ── League Padel Pickup Games & Modal ──────────────────────────────── */
+.padel-section {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-left: 4px solid #1f5c38;
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.35rem;
+  box-shadow: var(--shadow-sm, 0 1px 4px rgba(0, 0, 0, 0.06));
+}
+.padel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+.padel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.padel-pill {
+  background: #1f5c38;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+.padel-heading {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--green-dark);
+}
+.padel-schedule-btn {
+  white-space: nowrap;
+}
+.padel-empty {
+  font-size: 0.86rem;
+  color: var(--gray-600);
+  line-height: 1.45;
+  padding: 0.25rem 0;
+}
+.padel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.padel-game-card {
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  padding: 0.8rem 0.9rem;
+  background: var(--gray-100);
+}
+.padel-game-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+}
+.padel-game-when {
+  font-size: 0.96rem;
+  color: var(--green-dark);
+}
+.padel-dot {
+  margin: 0 0.25rem;
+  color: var(--gray-400);
+}
+.padel-loc-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--white);
+  color: var(--green-dark);
+  border: 1px solid var(--gray-300, #d4d4d4);
+  border-radius: 999px;
+  padding: 0.18rem 0.65rem;
+}
+.padel-game-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+.padel-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+}
+.padel-badge-open  { background: #fff3e6; color: #9c4a00; border: 1px solid #f0cba4; }
+.padel-badge-full  { background: #e6f6ec; color: #1b5e2e; border: 1px solid #b6dfc3; }
+.padel-badge-multi { background: #e8f1fb; color: #174ea6; border: 1px solid #bdd4f2; }
+.padel-host {
+  font-size: 0.76rem;
+  color: var(--gray-600);
+}
+.padel-game-note {
+  font-size: 0.84rem;
+  font-style: italic;
+  color: var(--gray-700);
+  margin-bottom: 0.5rem;
+}
+.padel-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.65rem;
+}
+.padel-roster-line {
+  font-size: 0.83rem;
+  color: var(--gray-800);
+  line-height: 1.4;
+}
+.padel-roster-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--white);
+  border: 1px solid var(--gray-300, #d4d4d4);
+  border-radius: 6px;
+  padding: 0.06rem 0.4rem;
+  margin-right: 0.35rem;
+  color: var(--gray-700);
+}
+.padel-roster-full .padel-roster-tag {
+  background: #e6f6ec;
+  border-color: #b6dfc3;
+  color: #1b5e2e;
+}
+.padel-roster-wait .padel-roster-tag {
+  background: #e8f1fb;
+  border-color: #bdd4f2;
+  color: #174ea6;
+}
+.padel-game-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--gray-200);
+}
+.padel-game-actions-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.padel-you-in {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1b5e2e;
+}
+.padel-signin-link {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+.padel-cancel-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.78rem;
+  color: #a62b2b;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.padel-modal {
+  border: none;
+  border-radius: 14px;
+  padding: 0;
+  width: min(94vw, 440px);
+  max-height: 90vh;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+  overflow: auto;
+}
+.padel-modal::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+.padel-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 1rem 1.15rem 0.75rem;
+  border-bottom: 1px solid var(--gray-200);
+}
+.padel-modal-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--green-dark);
+}
+.padel-modal-sub {
+  font-size: 0.78rem;
+  color: var(--gray-600);
+  margin-top: 0.15rem;
+}
+.padel-modal-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--gray-500, #777);
+  cursor: pointer;
+  padding: 0 0.2rem;
+}
+.padel-modal-body {
+  padding: 0.95rem 1.15rem 1.1rem;
+}
+.padel-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--gray-200);
 }

@@ -64,6 +64,7 @@ const vinnys      = await importMod('js/vinnys.js')
 const wagerAwards  = await importMod('js/wager-awards.js')
 const editSchedule = await importMod('js/edit-schedule.js')
 const push         = await importMod('js/push.js')
+const padel        = await importMod('js/padel.js')
 const calendar     = await importMod('js/calendar.js')
 const playerStats  = await importMod('js/player-stats.js')
 const supaClient   = await importMod('js/supabase-client.js')
@@ -427,6 +428,7 @@ test('web push VAPID key, URL validation, and platform detection work accurately
   assert.equal(keyBytes[0], 4, 'uncompressed EC point must start with 0x04')
 
   assert.equal(push.safeAlertUrl('index.html'), 'index.html')
+  assert.equal(push.safeAlertUrl('index.html#padel-games'), 'index.html#padel-games')
   assert.equal(push.safeAlertUrl('admin.html?alert=courts'), 'admin.html?alert=courts')
   assert.equal(push.safeAlertUrl('https://evil.example/phish'), 'index.html')
   assert.equal(push.safeAlertUrl('javascript:alert(1)'), 'index.html')
@@ -447,6 +449,51 @@ test('web push VAPID key, URL validation, and platform detection work accurately
     serviceWorker: false, pushManager: false, notification: false,
     permission: 'default', isIOS: false, isStandalone: false
   }), 'unsupported')
+})
+
+test('padel pickup court math handles open spots, full courts, waitlist, and 2-court rollovers', () => {
+  assert.deepEqual(padel.PADEL_LOCATIONS, ['The Sports Haus', 'Ox Ridge'])
+
+  const names = {
+    p1: 'Dolan', p2: 'Ridder', p3: 'Adams', p4: 'Luecke',
+    p5: 'Smith', p6: 'Jones',  p7: 'Brown', p8: 'Clark',
+  }
+  const makeRsvps = ids => ids.map((id, i) => ({
+    member_id: id,
+    created_at: `2027-01-01T12:0${i}:00Z`
+  }))
+
+  // 1) Organizer alone -> 1 of 4
+  const s1 = padel.computePadelCourtState(makeRsvps(['p1']), 0, names, 'p1')
+  assert.equal(s1.total, 1)
+  assert.equal(s1.fullCourts, 0)
+  assert.equal(s1.waitlistCount, 1)
+  assert.equal(s1.badgeKind, 'open')
+  assert.match(s1.badgeText, /1 of 4/)
+
+  // 2) Organizer + 2 already in + 1 signup -> Court 1 Full (4/4)
+  const s2 = padel.computePadelCourtState(makeRsvps(['p1', 'p2']), 2, names, 'p1')
+  assert.equal(s2.total, 4)
+  assert.equal(s2.fullCourts, 1)
+  assert.equal(s2.waitlistCount, 0)
+  assert.equal(s2.neededForNext, 4)
+  assert.equal(s2.courts.length, 1)
+  assert.equal(s2.badgeText, 'Court 1 Full (4/4)')
+
+  // 3) 5 players -> 1 Court Full + 1 on Waitlist (3 left for Court 2)
+  const s3 = padel.computePadelCourtState(makeRsvps(['p1', 'p2', 'p3', 'p4', 'p5']), 0, names, 'p1')
+  assert.equal(s3.fullCourts, 1)
+  assert.equal(s3.waitlistCount, 1)
+  assert.equal(s3.nextCourtNo, 2)
+  assert.equal(s3.neededForNext, 3)
+  assert.equal(s3.badgeKind, 'multi')
+
+  // 4) 8 players -> 2 Courts Full (8/8)
+  const s4 = padel.computePadelCourtState(makeRsvps(['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8']), 0, names, 'p1')
+  assert.equal(s4.fullCourts, 2)
+  assert.equal(s4.waitlistCount, 0)
+  assert.equal(s4.courts.length, 2)
+  assert.equal(s4.badgeText, '2 Courts Full (8/8)')
 })
 
 // ── 6. Static site & syntax sanity checks ────────────────────────────────

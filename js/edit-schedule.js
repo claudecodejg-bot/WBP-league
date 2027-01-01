@@ -12,7 +12,7 @@
 //  actually changed.
 
 import { supabase, escapeHtml as esc } from './supabase-client.js?v=f799637d'
-import { CURRENT_SEASON } from './config.js?v=5f518368'
+import { CURRENT_SEASON } from './config.js?v=5aa34992'
 
 export const LOCATIONS = ['Woodway CC', 'Wee Burn', 'MSX', 'Ox Ridge', 'CCD']
 
