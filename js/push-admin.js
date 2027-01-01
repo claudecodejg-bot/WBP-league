@@ -11,7 +11,7 @@ import {
   subscribeDevice,
   unsubscribeDevice,
   safeAlertUrl,
-} from './push.js?v=cfa88391'
+} from './push.js?v=b3efbf9d'
 
 const TEMPLATES = {
   courts: {

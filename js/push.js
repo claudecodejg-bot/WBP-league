@@ -184,25 +184,70 @@ function dismissPrompt() {
   try { localStorage.setItem(DISMISS_KEY, String(Date.now())) } catch {}
 }
 
+function getPlatformHints() {
+  const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : ''
+  const isIOS = /iphone|ipad|ipod/i.test(ua) ||
+    (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const isIOSSafari = isIOS && !/CriOS|FxiOS|EdgiOS|OPiOS|mercury/i.test(ua)
+  const isAndroid = /android/i.test(ua)
+  const isStandalone = typeof window !== 'undefined' && (
+    window.matchMedia?.('(display-mode: standalone)')?.matches ||
+    window.navigator?.standalone === true
+  )
+  return { isIOS, isIOSSafari, isAndroid, isStandalone }
+}
+
+function homeScreenGuideHtml({ isIOS, isIOSSafari, isAndroid, isStandalone }) {
+  if (isStandalone) return ''
+  if (isIOS) {
+    if (!isIOSSafari) {
+      return `
+        <ol class="push-steps">
+          <li>Open <strong>wbpleague.com</strong> in <strong>Safari</strong> (only Safari can add apps to your iPhone Home Screen).</li>
+          <li>Tap the <strong>Share</strong> button (<strong>&#x2191;</strong>) at the bottom of Safari, then tap <strong>Add to Home Screen</strong> &rarr; <strong>Add</strong>.</li>
+          <li>Open the new <strong>WBP League</strong> icon on your Home Screen, sign in, and tap <strong>Enable Alerts</strong>.</li>
+        </ol>`
+    }
+    return `
+      <ol class="push-steps">
+        <li>Tap the <strong>Share</strong> button (<strong>&#x2191;</strong>) at the bottom of Safari.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+        <li>Open the new <strong>WBP League</strong> icon on your Home Screen, sign in, and tap <strong>Enable Alerts</strong>.</li>
+      </ol>`
+  }
+  const androidStep = 'Tap the <strong>&#8942;</strong> menu (top right in Chrome) &rarr; <strong>Add to Home screen</strong> &rarr; <strong>Install</strong>.'
+  const iosStep     = 'Open in <strong>Safari</strong> &rarr; tap <strong>Share (&#x2191;)</strong> &rarr; <strong>Add to Home Screen</strong> &rarr; open the app icon.'
+  return `
+    <details class="push-a2hs-details">
+      <summary>How to add WBP League to your Home Screen</summary>
+      <div class="push-a2hs-body">
+        ${isAndroid
+          ? `<p>${androidStep}</p>`
+          : `<p><strong>iPhone:</strong> ${iosStep}</p><p><strong>Android:</strong> ${androidStep}</p>`}
+      </div>
+    </details>`
+}
+
 /**
- * Renders the home-page Phone Alerts card for a signed-in member.
- * Shows an opt-in CTA when off, iOS Home Screen instructions if opened
- * in mobile Safari, or a quiet status strip when already subscribed.
+ * Renders the home-page Phone Alerts card.
+ * Works whether signed in or signed out (important on iPhone, where a newly
+ * added Home Screen app opens signed out on first launch), and includes clear
+ * Home Screen setup instructions whenever alerts aren't enabled yet.
  */
 export async function renderHomePushCard(container, member) {
-  if (!container || !member || !PUSH_VAPID_PUBLIC_KEY) return
+  if (!container || !PUSH_VAPID_PUBLIC_KEY) return
 
   const support = detectPushSupport()
+  const hints   = getPlatformHints()
   if (support === 'unsupported') {
     container.innerHTML = ''
     return
   }
 
-  // If already subscribed on this device, keep the DB row fresh silently
+  // If signed in and already subscribed on this device, keep DB fresh silently
   // and show a minimal one-line status strip.
-  const existing = support === 'ready' ? await getLocalSubscription() : null
+  const existing = (member && support === 'ready') ? await getLocalSubscription() : null
   if (existing) {
-    // Best-effort silent refresh in case member switched accounts on this phone
     saveSubscriptionToDb(member.id, existing).catch(() => {})
     container.innerHTML = `
       <div class="push-status-strip">
@@ -235,13 +280,16 @@ export async function renderHomePushCard(container, member) {
 
   if (support === 'ios_needs_install') {
     container.innerHTML = `
-      <div class="push-card">
-        <div class="push-card-icon" aria-hidden="true">&#128276;</div>
-        <div class="push-card-body">
-          <div class="push-card-title">Get phone alerts for courts &amp; league news</div>
-          <div class="push-card-sub">On iPhone, tap <strong>Share &rarr; Add to Home Screen</strong> first, then open WBP League from your Home Screen to turn on alerts.</div>
+      <div class="push-card push-card-stack">
+        <div class="push-card-top">
+          <div class="push-card-icon" aria-hidden="true">&#128276;</div>
+          <div class="push-card-body">
+            <div class="push-card-title">Get phone alerts for courts, Padel &amp; league news</div>
+            <div class="push-card-sub">iPhone requires adding WBP League to your Home Screen first:</div>
+          </div>
+          <button type="button" class="push-dismiss-btn" id="home-push-dismiss" aria-label="Dismiss">&times;</button>
         </div>
-        <button type="button" class="push-dismiss-btn" id="home-push-dismiss" aria-label="Dismiss">&times;</button>
+        ${homeScreenGuideHtml(hints)}
       </div>`
     container.querySelector('#home-push-dismiss')?.addEventListener('click', () => {
       dismissPrompt()
@@ -258,13 +306,37 @@ export async function renderHomePushCard(container, member) {
     return
   }
 
-  // Ready to subscribe
+  // Signed out on a push-capable browser (e.g. Android Chrome or freshly
+  // opened iPhone Home Screen app): invite them to sign in to enable alerts.
+  if (!member) {
+    container.innerHTML = `
+      <div class="push-card">
+        <div class="push-card-icon" aria-hidden="true">&#128276;</div>
+        <div class="push-card-body">
+          <div class="push-card-title">Turn on phone alerts</div>
+          <div class="push-card-sub">Get pop-up alerts when Monday courts or Padel matches are posted.</div>
+          ${homeScreenGuideHtml(hints)}
+        </div>
+        <div class="push-card-actions">
+          <a href="login.html?next=index.html" class="btn btn-primary push-enable-btn" style="text-decoration:none;">Sign In to Enable</a>
+          <button type="button" class="push-dismiss-btn" id="home-push-dismiss" aria-label="Not now">&times;</button>
+        </div>
+      </div>`
+    container.querySelector('#home-push-dismiss')?.addEventListener('click', () => {
+      dismissPrompt()
+      renderHomePushCard(container, member)
+    })
+    return
+  }
+
+  // Signed in and ready to subscribe
   container.innerHTML = `
     <div class="push-card">
       <div class="push-card-icon" aria-hidden="true">&#128276;</div>
       <div class="push-card-body">
         <div class="push-card-title">Turn on phone alerts</div>
-        <div class="push-card-sub">Get a quick pop-up when Monday courts are posted or there&rsquo;s league news.</div>
+        <div class="push-card-sub">Get pop-up alerts when Monday courts or Padel matches are posted.</div>
+        ${homeScreenGuideHtml(hints)}
         <div class="push-card-msg" id="home-push-msg"></div>
       </div>
       <div class="push-card-actions">

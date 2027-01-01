@@ -5364,6 +5364,46 @@ footer {
   color: #b02a2a;
   margin-top: 0.25rem;
 }
+.push-card-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.55rem;
+}
+.push-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+.push-steps {
+  margin: 0;
+  padding-left: 1.3rem;
+  font-size: 0.82rem;
+  color: var(--gray-800);
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.push-a2hs-details {
+  margin-top: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--gray-700);
+}
+.push-a2hs-details summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.push-a2hs-body {
+  margin-top: 0.35rem;
+  line-height: 1.4;
+}
+.push-a2hs-body p {
+  margin: 0 0 0.25rem;
+}
+.push-a2hs-body p:last-child {
+  margin-bottom: 0;
+}
 .push-card-actions {
   display: flex;
   align-items: center;
