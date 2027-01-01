@@ -194,5 +194,49 @@
     "id": "da4fc103-c606-4ec2-a96b-8efe94b93d29",
     "played_on": "2026-11-23",
     "week_label": "Monday, November 23, 2026"
+  },
+  {
+    "courts": [
+      {
+        "location": "Woodway CC",
+        "team1": [
+          "Ridder",
+          "Walsh"
+        ],
+        "team2": [
+          "Jonson",
+          "Adams"
+        ],
+        "time": "7:00 PM"
+      },
+      {
+        "location": "Woodway CC",
+        "team1": [
+          "McGurren",
+          "Smith"
+        ],
+        "team2": [
+          "Napolitano",
+          "Grills"
+        ],
+        "time": "7:00 PM"
+      },
+      {
+        "location": "Woodway CC",
+        "team1": [
+          "Rockman",
+          "Rayhill"
+        ],
+        "team2": [
+          "D'Acunto",
+          "Brown"
+        ],
+        "time": "7:00 PM"
+      }
+    ],
+    "created_at": "2027-01-01T15:00:08.91826+00:00",
+    "id": "e67e4e2c-1c41-4f90-b441-6cd1d1a7a650",
+    "played_on": "2027-01-04",
+    "week_label": "Monday, January 4, 2027"
   }
 ]

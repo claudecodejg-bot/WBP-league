@@ -21,6 +21,16 @@
   },
   {
     "countered_by": "afadabfe-5fd5-4053-b6da-af7049d2be28",
+    "created_at": "2027-01-01T15:23:13.531373+00:00",
+    "id": "9750c38d-2932-4477-8219-4dd5a1c6e5b4",
+    "offer_id": "17191d75-8ca4-403a-8424-9853642d1b0e",
+    "resolved_at": null,
+    "risk_cents": 500,
+    "status": "pending",
+    "win_cents": 1000
+  },
+  {
+    "countered_by": "afadabfe-5fd5-4053-b6da-af7049d2be28",
     "created_at": "2026-12-10T21:30:39.83064+00:00",
     "id": "d37a7bea-533b-4f1e-9dac-f6ce190703a4",
     "offer_id": "23a5055a-1bb7-4b81-b8f3-d46546a6068a",
@@ -38,5 +48,15 @@
     "risk_cents": 500,
     "status": "pending",
     "win_cents": 1000
+  },
+  {
+    "countered_by": "afadabfe-5fd5-4053-b6da-af7049d2be28",
+    "created_at": "2027-01-01T15:23:35.383046+00:00",
+    "id": "eecde7b9-d8bc-4168-8b4e-0ebb05c55e18",
+    "offer_id": "e740fa97-23ee-4b42-83f9-56d9e0954bd8",
+    "resolved_at": null,
+    "risk_cents": 500,
+    "status": "pending",
+    "win_cents": 1500
   }
 ]
