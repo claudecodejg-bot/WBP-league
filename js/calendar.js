@@ -162,23 +162,23 @@ function getOrCreateCalModal(member) {
     </div>
     <div class="padel-modal-body">
       <p class="cal-feed-desc">
-        Pick your calendar app below. Only <strong>your</strong> matches appear on your calendar, and any time, club, or sub changes update automatically.
+        Only <strong>your</strong> matches appear on your calendar, and any time, club, or sub changes update automatically.
       </p>
       <div class="cal-feed-btns">
         <a href="${webcalUrl}" class="btn btn-primary cal-feed-btn">
           &#127822; Apple Calendar (iPhone / Mac)
         </a>
-        <a href="${googleUrl}" target="_blank" rel="noopener" class="btn btn-secondary cal-feed-btn">
-          &#128197; Google Calendar (Android / Web)
-        </a>
         <button type="button" class="btn btn-secondary cal-feed-btn" id="cal-feed-copy">
-          &#128203; Copy Calendar Feed URL
+          &#128203; Copy Calendar Feed URL (Google / Outlook)
         </button>
+        <a href="${googleUrl}" target="_blank" rel="noopener" class="btn btn-secondary cal-feed-btn">
+          &#128187; Open in Google Calendar (Desktop)
+        </a>
       </div>
       <div class="cal-feed-copied" id="cal-feed-copied" aria-live="polite"></div>
-      <p class="cal-feed-note">
-        <strong>Note:</strong> Apple Calendar refreshes every ~15&ndash;60 min. Google Calendar checks subscribed feeds once or twice a day (great for Monday courts posted ahead of time).
-      </p>
+      <div class="cal-feed-note">
+        <strong>Android / Google Calendar tip:</strong> The Google Calendar phone app ignores subscribe links. Tap <strong>Copy Calendar Feed URL</strong> above, open <strong>calendar.google.com</strong> on a computer (or in Chrome with <em>Desktop site</em> on), go to <strong>Settings &rarr; Add calendar &rarr; From URL</strong>, paste the link, and click <strong>Add calendar</strong>. It will then sync right into your phone&rsquo;s calendar list.
+      </div>
     </div>
   `
   document.body.appendChild(dlg)
