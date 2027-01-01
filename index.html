@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://wbpleague.com/">
   <meta property="og:image" content="https://wbpleague.com/icons/icon-512.png">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="css/style.css?v=7d785e08">
+  <link rel="stylesheet" href="css/style.css?v=92aab45a">
   <link rel="icon" type="image/png" href="wbp-logo.png">
   <link rel="preconnect" href="https://esm.sh" crossorigin>
   <link rel="preconnect" href="https://htmrvfkaudpevmzgteyh.supabase.co" crossorigin>
@@ -126,8 +126,11 @@
   <!-- League Padel pickup games & scheduler -->
   <div id="padel-container"></div>
 
-  <!-- Phone push alerts opt-in / status (shown for signed-in members) -->
+  <!-- Phone push alerts opt-in / status -->
   <div id="push-card-container"></div>
+
+  <!-- Subscribable personal "My Matches" calendar feed (signed-in members) -->
+  <div id="calendar-feed-container"></div>
 
   <!-- Most recent night's scores (filled by JS once the season has results) -->
   <div id="latest-result-container"></div>
@@ -200,7 +203,7 @@
   import { currentWriteup, writeupHtml } from './js/writeups.js?v=0e14faea'
   import { openEditScheduleModal } from './js/edit-schedule.js?v=535165f1'
   import { upcomingWeeks, toISODate } from './js/season-weeks.js?v=2f45adfc'
-  import { downloadCourtIcs } from './js/calendar.js?v=9a3df000'
+  import { downloadCourtIcs, renderCalendarFeedStrip } from './js/calendar.js?v=6a4c3b0f'
   import { renderHomePushCard } from './js/push.js?v=b3efbf9d'
   import { renderPadelSection } from './js/padel.js?v=ee7bd5a5'
   initNav('home')
@@ -219,6 +222,7 @@
     renderHomePushCard(document.getElementById('push-card-container'), member)
     if (!member) return
     document.getElementById('home-add-result')?.classList.remove('hidden')
+    renderCalendarFeedStrip(document.getElementById('calendar-feed-container'), member)
   })
 
   // How far ahead the availability form is currently collecting, in words.

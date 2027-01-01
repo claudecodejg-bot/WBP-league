@@ -128,3 +128,91 @@ export function downloadCourtIcs(opts) {
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+const CALENDAR_FEED_HOST = 'htmrvfkaudpevmzgteyh.supabase.co'
+
+/**
+ * Builds personal "My Matches" subscribable calendar URLs for one member.
+ */
+export function calendarFeedUrls(memberId) {
+  const id = encodeURIComponent(String(memberId || '').trim())
+  const path = `${CALENDAR_FEED_HOST}/functions/v1/calendar-feed?member=${id}`
+  const httpsUrl  = `https://${path}`
+  const webcalUrl = `webcal://${path}`
+  const googleUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl)}`
+  return { httpsUrl, webcalUrl, googleUrl }
+}
+
+function getOrCreateCalModal(member) {
+  let dlg = document.getElementById('cal-feed-modal')
+  if (dlg) dlg.remove()
+
+  const { httpsUrl, webcalUrl, googleUrl } = calendarFeedUrls(member.id)
+
+  dlg = document.createElement('dialog')
+  dlg.id = 'cal-feed-modal'
+  dlg.className = 'padel-modal'
+  dlg.innerHTML = `
+    <div class="padel-modal-head">
+      <div>
+        <div class="padel-modal-title">&#128197; Subscribe to My Matches</div>
+        <div class="padel-modal-sub">Auto-syncs your scheduled Monday courts &amp; League Padel matches.</div>
+      </div>
+      <button type="button" class="padel-modal-close" id="cal-feed-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="padel-modal-body">
+      <p class="cal-feed-desc">
+        Pick your calendar app below. Only <strong>your</strong> matches appear on your calendar, and any time, club, or sub changes update automatically.
+      </p>
+      <div class="cal-feed-btns">
+        <a href="${webcalUrl}" class="btn btn-primary cal-feed-btn">
+          &#127822; Apple Calendar (iPhone / Mac)
+        </a>
+        <a href="${googleUrl}" target="_blank" rel="noopener" class="btn btn-secondary cal-feed-btn">
+          &#128197; Google Calendar (Android / Web)
+        </a>
+        <button type="button" class="btn btn-secondary cal-feed-btn" id="cal-feed-copy">
+          &#128203; Copy Calendar Feed URL
+        </button>
+      </div>
+      <div class="cal-feed-copied" id="cal-feed-copied" aria-live="polite"></div>
+      <p class="cal-feed-note">
+        <strong>Note:</strong> Apple Calendar refreshes every ~15&ndash;60 min. Google Calendar checks subscribed feeds once or twice a day (great for Monday courts posted ahead of time).
+      </p>
+    </div>
+  `
+  document.body.appendChild(dlg)
+
+  const close = () => dlg.close()
+  dlg.querySelector('#cal-feed-close').addEventListener('click', close)
+  dlg.addEventListener('click', e => { if (e.target === dlg) close() })
+
+  const copyBtn = dlg.querySelector('#cal-feed-copy')
+  const copiedEl = dlg.querySelector('#cal-feed-copied')
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(httpsUrl)
+      copiedEl.textContent = '\u2713 Link copied! Paste it into Outlook or Google Calendar \u2192 From URL.'
+    } catch {
+      window.prompt('Copy your personal calendar feed URL:', httpsUrl)
+    }
+  })
+
+  return dlg
+}
+
+/**
+ * Renders a compact "Auto-sync my matches to calendar" strip on the home page
+ * for a signed-in member.
+ */
+export function renderCalendarFeedStrip(container, member) {
+  if (!container || !member?.id) return
+  container.innerHTML = `
+    <div class="push-status-strip">
+      <span>&#128197; Auto-sync <strong>my matches</strong> to your phone calendar.</span>
+      <button type="button" class="push-link-btn" id="home-cal-subscribe">Subscribe</button>
+    </div>`
+  container.querySelector('#home-cal-subscribe')?.addEventListener('click', () => {
+    getOrCreateCalModal(member).showModal()
+  })
+}

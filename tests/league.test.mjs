@@ -362,6 +362,14 @@ test('parseTime12 and buildCourtIcs produce valid RFC 5545 VEVENT output', () =>
   assert.ok(ics.includes('SUMMARY:WBP Paddle — Court 2 (MSX)'))
   assert.ok(ics.includes('LOCATION:MSX\\, Darien\\, CT'))
   assert.ok(ics.includes('Adams & Jonson\\, R. vs Dolan & Ridder'))
+
+  const urls = calendar.calendarFeedUrls('11111111-2222-3333-4444-555555555555')
+  assert.equal(
+    urls.httpsUrl,
+    'https://htmrvfkaudpevmzgteyh.supabase.co/functions/v1/calendar-feed?member=11111111-2222-3333-4444-555555555555'
+  )
+  assert.ok(urls.webcalUrl.startsWith('webcal://htmrvfkaudpevmzgteyh.supabase.co/functions/v1/calendar-feed?member='))
+  assert.ok(urls.googleUrl.startsWith('https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2F'))
 })
 
 test('fetchAllRows pages cleanly past PostgREST 1,000-row ceiling', async () => {

@@ -5820,3 +5820,36 @@ footer {
   padding-top: 0.75rem;
   border-top: 1px solid var(--gray-200);
 }
+
+.cal-feed-desc {
+  font-size: 0.86rem;
+  color: var(--gray-700);
+  line-height: 1.45;
+  margin: 0 0 0.85rem;
+}
+.cal-feed-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.cal-feed-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+}
+.cal-feed-copied {
+  font-size: 0.8rem;
+  color: #1b5e2e;
+  font-weight: 600;
+  min-height: 1.1rem;
+  margin-top: 0.55rem;
+}
+.cal-feed-note {
+  font-size: 0.76rem;
+  color: var(--gray-600);
+  line-height: 1.4;
+  margin: 0.5rem 0 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--gray-200);
+}
