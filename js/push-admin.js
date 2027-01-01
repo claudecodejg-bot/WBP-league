@@ -69,8 +69,12 @@ function audienceLabel(code) {
     all:           'All Subscribed',
     playing_next:  'Playing Next Night',
     missing_avail: 'Missing Availability',
-    padel_new:     'Padel (Match Posted)',
-    padel_full:    'Padel (Court Full)',
+    padel_new:              'Padel (Match Posted)',
+    padel_full:             'Padel (Court Full)',
+    wager_new:              'ROCK Wager (New Offer)',
+    wager_taken:            'ROCK Wager (Accepted)',
+    wager_counter:          'ROCK Wager (Counter)',
+    wager_counter_accepted: 'ROCK Wager (Counter Accepted)',
   }[code] || code
 }
 

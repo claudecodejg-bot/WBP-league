@@ -7,7 +7,7 @@ import { CURRENT_SEASON } from './config.js?v=5aa34992'
 import { isWinner, matchScore, fmt } from './scoring.js?v=f2e0b19d'
 import { loadAdminAvailability } from './availability.js?v=cfac0cae'
 import { toISODate } from './season-weeks.js?v=2f45adfc'
-import { initPushAdmin } from './push-admin.js?v=a0c91204'
+import { initPushAdmin } from './push-admin.js?v=7e947f18'
 
 let allMembers = []
 

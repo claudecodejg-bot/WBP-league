@@ -1064,19 +1064,26 @@ function updateCounterPreview(offerId) {
     ` They risk ${money(win)} to win ${money(risk)}.`
 }
 
+function notifyWager(kind, extra) {
+  supabase.functions.invoke('send-push', {
+    body: { kind, ...extra }
+  }).catch(() => {})
+}
+
 async function onSendCounter(offerId) {
   const risk = centsFrom(`ctr-risk-${offerId}`)
   const win  = centsFrom(`ctr-win-${offerId}`)
   if (!risk) return flash('Put in what you want to risk.')
   if (!win)  return flash('Put in what you want to win.')
 
-  const { error } = await supabase.rpc('counter_offer', {
+  const { data: counterId, error } = await supabase.rpc('counter_offer', {
     p_offer_id:   offerId,
     p_risk_cents: risk,
     p_win_cents:  win
   })
   if (error) return flash(error.message)
 
+  if (counterId) notifyWager('wager_counter', { counter_id: counterId })
   _counterOpen = null
   flash(`Counter sent — ${money(risk)} to win ${money(win)}. It is on them now.`, 'success')
   await refresh()
@@ -1085,6 +1092,7 @@ async function onSendCounter(offerId) {
 async function onAcceptCounter(counterId) {
   const { error } = await supabase.rpc('accept_counter', { p_counter_id: counterId })
   if (error) return flash(error.message)
+  notifyWager('wager_counter_accepted', { counter_id: counterId })
   flash('Done — that one is matched.', 'success')
   await refresh()
 }
@@ -1138,13 +1146,15 @@ async function onPost(courtId, side) {
   if (!risk) return flash('Put in what you want to risk.')
   if (!win)  return flash('Put in what you want to win.')
 
-  const { error } = await supabase.rpc('post_offer', {
+  const { data: offerId, error } = await supabase.rpc('post_offer', {
     p_court_id:   courtId,
     p_side:       side,
     p_risk_cents: risk,
     p_win_cents:  win
   })
   if (error) return flash(error.message)
+
+  if (offerId) notifyWager('wager_new', { offer_id: offerId })
 
   const said = risk === win
     ? `Up at even money — ${money(risk)}. Somebody has to take it now.`
@@ -1204,6 +1214,7 @@ async function onTake(key) {
     toWin  += Number(data?.poster_risk_cents ?? 0)
     left   -= r
     hit.push(name(offer.offered_by))
+    notifyWager('wager_taken', { offer_id: offer.id })
   }
 
   if (risked === 0) return flash(failed?.message || 'Nothing left on that price.')

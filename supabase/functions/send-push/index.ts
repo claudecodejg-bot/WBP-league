@@ -3,11 +3,16 @@
 // ============================================================
 //  Sends Web Push notifications to subscribed WBP League members.
 //
-//  Supports two modes:
+//  Supports three modes:
 //    1. Admin announcements (default): requires caller.is_admin = true.
 //    2. Member Padel alerts (kind = 'padel_new' | 'padel_full'):
-//       any signed-in member can trigger server-verified notifications
-//       when posting a new Padel match or filling a 4-player court.
+//       server-verified against padel_games + padel_rsvps.
+//    3. Member ROCK Wagers alerts:
+//       - 'wager_new'              (new offer -> everyone except poster)
+//       - 'wager_taken'            (offer taken -> offer poster)
+//       - 'wager_counter'          (counter sent -> offer poster)
+//       - 'wager_counter_accepted' (counter accepted -> counterer)
+//       All server-verified against wager_offers / wager_fills / wager_counters.
 //
 //  Required Supabase Edge Function Secrets:
 //    VAPID_PUBLIC_KEY   — matches PUSH_VAPID_PUBLIC_KEY in js/config.js
@@ -48,6 +53,29 @@ function formatShortDate(iso: string): string {
     day: 'numeric',
     timeZone: 'UTC',
   })
+}
+
+function fmtMoney(cents: number): string {
+  const dollars = cents / 100
+  return Number.isInteger(dollars) ? `$${dollars}` : `$${dollars.toFixed(2)}`
+}
+
+function gcd(a: number, b: number): number {
+  let x = Math.abs(a)
+  let y = Math.abs(b)
+  while (y) { const t = y; y = x % y; x = t }
+  return x || 1
+}
+
+function fmtOdds(riskCents: number, winCents: number): string {
+  if (riskCents === winCents) return 'even money'
+  const g = gcd(riskCents, winCents)
+  const a = winCents / g
+  const b = riskCents / g
+  if (a <= 20 && b <= 20) return `${a}-${b}`
+  return winCents > riskCents
+    ? `${Number((winCents / riskCents).toFixed(2))}-1`
+    : `1-${Number((riskCents / winCents).toFixed(2))}`
 }
 
 Deno.serve(async (req: Request) => {
@@ -117,12 +145,12 @@ Deno.serve(async (req: Request) => {
   let audience = 'all'
   let subs: Array<{ id: string; member_id: string; endpoint: string; p256dh: string; auth: string }> = []
 
-  // ── Mode A: Member Padel alerts (server-verified against DB) ────────
+  const TEN_MINS = 10 * 60 * 1000
+
+  // ── Mode A: Member Padel alerts ─────────────────────────────────────
   if (kind === 'padel_new' || kind === 'padel_full') {
     const gameId = typeof payload.game_id === 'string' ? payload.game_id.trim() : ''
-    if (!gameId) {
-      return json({ error: 'Missing game_id.' }, 400)
-    }
+    if (!gameId) return json({ error: 'Missing game_id.' }, 400)
 
     const { data: game, error: gameErr } = await adminClient
       .from('padel_games')
@@ -145,13 +173,11 @@ Deno.serve(async (req: Request) => {
     url = 'index.html#padel-games'
 
     if (kind === 'padel_new') {
-      // Only the organizer (or an admin) can broadcast a newly created game,
-      // and only within 10 minutes of creating it to prevent re-trigger spam.
       const ageMs = Date.now() - new Date(game.created_at).getTime()
       if (caller.id !== game.created_by && !caller.is_admin) {
         return json({ error: 'Only the match organizer can send this alert.' }, 403)
       }
-      if (ageMs > 10 * 60 * 1000) {
+      if (ageMs > TEN_MINS) {
         return json({ error: 'Alert window expired for this game.' }, 400)
       }
 
@@ -163,7 +189,6 @@ Deno.serve(async (req: Request) => {
       body  = `${caller.full_name} wants to play ${whenLabel} (${spotText})${noteSuffix}. Tap to jump in!`
       audience = 'padel_new'
 
-      // Ping everyone subscribed EXCEPT the organizer who just posted it
       const { data: foundSubs, error: subErr } = await adminClient
         .from('push_subscriptions')
         .select('id, member_id, endpoint, p256dh, auth')
@@ -172,15 +197,10 @@ Deno.serve(async (req: Request) => {
       if (subErr) return json({ error: `Failed to load subscriptions: ${subErr.message}` }, 500)
       subs = foundSubs || []
     } else {
-      // padel_full: triggered when a member joins and completes a 4-player court
       if (!rsvpIds.includes(caller.id)) {
         return json({ error: 'Caller is not in this Padel game.' }, 403)
       }
-      if (total < 4 || total % 4 !== 0) {
-        return json({ ok: true, sent: 0, failed: 0, pruned: 0, total_devices: 0, unique_members: 0 })
-      }
-      // Don't ping the organizer if they're the one who just tapped
-      if (caller.id === game.created_by) {
+      if (total < 4 || total % 4 !== 0 || caller.id === game.created_by) {
         return json({ ok: true, sent: 0, failed: 0, pruned: 0, total_devices: 0, unique_members: 0 })
       }
 
@@ -199,8 +219,181 @@ Deno.serve(async (req: Request) => {
       if (subErr) return json({ error: `Failed to load subscriptions: ${subErr.message}` }, 500)
       subs = foundSubs || []
     }
+
+  // ── Mode B: Member ROCK Wagers alerts ───────────────────────────────
+  } else if (
+    kind === 'wager_new' ||
+    kind === 'wager_taken' ||
+    kind === 'wager_counter' ||
+    kind === 'wager_counter_accepted'
+  ) {
+    url = 'picks.html'
+    audience = kind
+
+    if (kind === 'wager_new') {
+      const offerId = typeof payload.offer_id === 'string' ? payload.offer_id.trim() : ''
+      if (!offerId) return json({ error: 'Missing offer_id.' }, 400)
+
+      const { data: offer, error: offErr } = await adminClient
+        .from('wager_offers')
+        .select('id, court_id, offered_by, side, risk_cents, win_cents, status, created_at')
+        .eq('id', offerId)
+        .single()
+
+      if (offErr || !offer || offer.status !== 'open') {
+        return json({ error: 'Open wager offer not found.' }, 404)
+      }
+      if (offer.offered_by !== caller.id && !caller.is_admin) {
+        return json({ error: 'Only the offer poster can send this alert.' }, 403)
+      }
+      if (Date.now() - new Date(offer.created_at).getTime() > TEN_MINS) {
+        return json({ error: 'Alert window expired for this offer.' }, 400)
+      }
+
+      const { data: court } = await adminClient
+        .from('scheduled_courts')
+        .select('court_no, t1p1, t1p2, t2p1, t2p2')
+        .eq('id', offer.court_id)
+        .single()
+
+      const sideIds = court
+        ? (offer.side === 1 ? [court.t1p1, court.t1p2] : [court.t2p1, court.t2p2]).filter(Boolean)
+        : []
+      const { data: teamMems } = sideIds.length
+        ? await adminClient.from('members').select('id, full_name').in('id', sideIds)
+        : { data: [] }
+      const teamNames = (teamMems || []).map((m) => m.full_name).join(' & ')
+      const courtLbl = court ? `Court ${court.court_no}` : 'ROCK Wagers'
+      const odds = fmtOdds(offer.risk_cents, offer.win_cents)
+
+      title = `New ROCK Wager — ${courtLbl}`
+      body  = `${caller.full_name} risked ${fmtMoney(offer.risk_cents)} to win ${fmtMoney(offer.win_cents)} (${odds})${teamNames ? ` on ${teamNames}` : ''}. Tap to take it!`
+
+      const { data: foundSubs, error: subErr } = await adminClient
+        .from('push_subscriptions')
+        .select('id, member_id, endpoint, p256dh, auth')
+        .neq('member_id', offer.offered_by)
+
+      if (subErr) return json({ error: `Failed to load subscriptions: ${subErr.message}` }, 500)
+      subs = foundSubs || []
+
+    } else if (kind === 'wager_taken') {
+      const offerId = typeof payload.offer_id === 'string' ? payload.offer_id.trim() : ''
+      if (!offerId) return json({ error: 'Missing offer_id.' }, 400)
+
+      const [{ data: offer }, { data: fills }] = await Promise.all([
+        adminClient
+          .from('wager_offers')
+          .select('id, court_id, offered_by')
+          .eq('id', offerId)
+          .single(),
+        adminClient
+          .from('wager_fills')
+          .select('id, taker, poster_risk_cents, taker_risk_cents, created_at')
+          .eq('offer_id', offerId)
+          .eq('taker', caller.id)
+          .order('created_at', { ascending: false })
+          .limit(1),
+      ])
+
+      const fill = fills?.[0]
+      if (!offer || !fill) {
+        return json({ error: 'Matching wager fill not found.' }, 404)
+      }
+      if (Date.now() - new Date(fill.created_at).getTime() > TEN_MINS) {
+        return json({ error: 'Alert window expired for this fill.' }, 400)
+      }
+      if (offer.offered_by === caller.id) {
+        return json({ ok: true, sent: 0, failed: 0, pruned: 0, total_devices: 0, unique_members: 0 })
+      }
+
+      const { data: court } = await adminClient
+        .from('scheduled_courts')
+        .select('court_no')
+        .eq('id', offer.court_id)
+        .single()
+      const courtLbl = court ? `Court ${court.court_no}` : 'ROCK Wagers'
+
+      title = `Bet Accepted — ${courtLbl}!`
+      body  = `${caller.full_name} took your offer — they risk ${fmtMoney(fill.taker_risk_cents)} against your ${fmtMoney(fill.poster_risk_cents)} on ${courtLbl}.`
+
+      const { data: foundSubs, error: subErr } = await adminClient
+        .from('push_subscriptions')
+        .select('id, member_id, endpoint, p256dh, auth')
+        .eq('member_id', offer.offered_by)
+
+      if (subErr) return json({ error: `Failed to load subscriptions: ${subErr.message}` }, 500)
+      subs = foundSubs || []
+
+    } else {
+      // wager_counter or wager_counter_accepted
+      const counterId = typeof payload.counter_id === 'string' ? payload.counter_id.trim() : ''
+      if (!counterId) return json({ error: 'Missing counter_id.' }, 400)
+
+      const { data: counter, error: ctrErr } = await adminClient
+        .from('wager_counters')
+        .select('id, offer_id, countered_by, risk_cents, win_cents, status, created_at, resolved_at')
+        .eq('id', counterId)
+        .single()
+
+      if (ctrErr || !counter) {
+        return json({ error: 'Counter-offer not found.' }, 404)
+      }
+
+      const { data: offer } = await adminClient
+        .from('wager_offers')
+        .select('id, court_id, offered_by')
+        .eq('id', counter.offer_id)
+        .single()
+
+      if (!offer) return json({ error: 'Parent wager offer not found.' }, 404)
+
+      const { data: court } = await adminClient
+        .from('scheduled_courts')
+        .select('court_no')
+        .eq('id', offer.court_id)
+        .single()
+      const courtLbl = court ? `Court ${court.court_no}` : 'ROCK Wagers'
+
+      let recipientId = ''
+      if (kind === 'wager_counter') {
+        if (counter.countered_by !== caller.id || counter.status !== 'pending') {
+          return json({ error: 'Pending counter-offer by caller not found.' }, 403)
+        }
+        if (Date.now() - new Date(counter.created_at).getTime() > TEN_MINS) {
+          return json({ error: 'Alert window expired for this counter.' }, 400)
+        }
+        recipientId = offer.offered_by
+        title = `Counter-Offer — ${courtLbl}`
+        body  = `${caller.full_name} countered your offer: they risk ${fmtMoney(counter.risk_cents)} to win ${fmtMoney(counter.win_cents)}. Tap to respond.`
+      } else {
+        if (offer.offered_by !== caller.id || counter.status !== 'accepted') {
+          return json({ error: 'Accepted counter-offer by caller not found.' }, 403)
+        }
+        const resolvedAt = counter.resolved_at ? new Date(counter.resolved_at).getTime() : Date.now()
+        if (Date.now() - resolvedAt > TEN_MINS) {
+          return json({ error: 'Alert window expired for this counter.' }, 400)
+        }
+        recipientId = counter.countered_by
+        title = `Counter Accepted — ${courtLbl}!`
+        body  = `${caller.full_name} accepted your counter (${fmtMoney(counter.risk_cents)} to win ${fmtMoney(counter.win_cents)}) on ${courtLbl}!`
+      }
+
+      if (!recipientId || recipientId === caller.id) {
+        return json({ ok: true, sent: 0, failed: 0, pruned: 0, total_devices: 0, unique_members: 0 })
+      }
+
+      const { data: foundSubs, error: subErr } = await adminClient
+        .from('push_subscriptions')
+        .select('id, member_id, endpoint, p256dh, auth')
+        .eq('member_id', recipientId)
+
+      if (subErr) return json({ error: `Failed to load subscriptions: ${subErr.message}` }, 500)
+      subs = foundSubs || []
+    }
+
+  // ── Mode C: Admin announcement ──────────────────────────────────────
   } else {
-    // ── Mode B: Admin announcement ────────────────────────────────────
     if (!caller.is_admin) {
       return json({ error: 'Admin access required.' }, 403)
     }
