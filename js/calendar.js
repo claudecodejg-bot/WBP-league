@@ -174,12 +174,18 @@ function getOrCreateCalModal(member) {
       </div>
       <div class="cal-feed-copied" id="cal-feed-copied" aria-live="polite"></div>
       <div class="cal-feed-note">
-        <strong>How to add to Google Calendar (Android / Gmail):</strong>
+        <strong>Google Calendar (Android / Gmail):</strong>
+        <ol class="push-steps" style="margin-top:0.35rem;margin-bottom:0.65rem;">
+          <li>Tap <strong>Copy Calendar Feed URL</strong> above.</li>
+          <li>On a computer, open <strong>calendar.google.com</strong> (on Android, use a Chrome <strong>Incognito tab</strong> with <strong>Desktop site</strong> checked).</li>
+          <li>Go to <strong>&#9881; Settings &rarr; Add calendar &rarr; From URL</strong>, paste the link, and tap <strong>Add calendar</strong>.</li>
+          <li>In the Google Calendar app, open <strong>Settings &rarr; Show more</strong>, tap <strong>WBP League</strong>, and turn <strong>Sync</strong> ON.</li>
+        </ol>
+        <strong>Outlook (Work / Personal):</strong>
         <ol class="push-steps" style="margin-top:0.35rem;">
           <li>Tap <strong>Copy Calendar Feed URL</strong> above.</li>
-          <li>On a computer, open <strong>calendar.google.com</strong> (on Android, open a Chrome <strong>Incognito tab</strong> with <strong>Desktop site</strong> checked so the app doesn&rsquo;t intercept it).</li>
-          <li>Go to <strong>&#9881; Settings &rarr; Add calendar &rarr; From URL</strong>, paste the link, and tap <strong>Add calendar</strong>.</li>
-          <li>In the Google Calendar phone app, open <strong>Settings &rarr; Show more</strong>, tap <strong>WBP League</strong>, and turn <strong>Sync</strong> ON.</li>
+          <li>In a browser, open <strong>outlook.office.com</strong> (work) or <strong>outlook.live.com</strong> (personal) and go to <strong>Calendar</strong>.</li>
+          <li>Click <strong>Add calendar &rarr; Subscribe from web</strong>, paste the link, name it <strong>WBP League</strong>, and click <strong>Import</strong> &mdash; it syncs automatically to the Outlook phone app.</li>
         </ol>
       </div>
     </div>
