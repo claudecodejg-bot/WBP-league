@@ -20,6 +20,12 @@ const TEMPLATES = {
     body:  'Check your court, partner, and start time on WBP League.',
     url:   'index.html',
   },
+  padel: {
+    label: 'Padel Court Posted',
+    title: 'Padel Court Is Posted!',
+    body:  'A League Padel match is open — tap to sign up if you want to play!',
+    url:   'index.html#padel-games',
+  },
   availability: {
     label: 'Set Availability',
     title: 'Set Your Availability',
@@ -41,12 +47,13 @@ const TEMPLATES = {
 }
 
 const DEST_PAGES = [
-  ['index.html',        'Home (Courts)'],
-  ['availability.html', 'Availability'],
-  ['results.html',      'Results'],
-  ['standings.html',    'Standings'],
-  ['picks.html',        'ROCK Wagers'],
-  ['writeups.html',     'Write-ups'],
+  ['index.html',             'Home (Courts)'],
+  ['index.html#padel-games', 'League Padel'],
+  ['availability.html',      'Availability'],
+  ['results.html',           'Results'],
+  ['standings.html',         'Standings'],
+  ['picks.html',             'ROCK Wagers'],
+  ['writeups.html',          'Write-ups'],
 ]
 
 function shortWhen(iso) {
@@ -62,6 +69,8 @@ function audienceLabel(code) {
     all:           'All Subscribed',
     playing_next:  'Playing Next Night',
     missing_avail: 'Missing Availability',
+    padel_new:     'Padel (Match Posted)',
+    padel_full:    'Padel (Court Full)',
   }[code] || code
 }
 
