@@ -4781,6 +4781,65 @@ footer {
 }
 .breaking-cta:hover { background: #f3f7f4; }
 
+/* ── Colorful New Year greeting banner ──────────────────────────────── */
+.ny-greeting {
+  margin: 0 0 1.15rem;
+  padding: 4px;
+  border-radius: 16px;
+  background: linear-gradient(
+    115deg,
+    #ff2e63 0%,
+    #ff9a00 18%,
+    #ffe600 35%,
+    #00d084 52%,
+    #00b4ff 70%,
+    #8b5cf6 86%,
+    #ff2e93 100%
+  );
+  background-size: 240% 240%;
+  animation: nyRainbow 6s ease infinite;
+  box-shadow: 0 6px 24px rgba(255, 46, 147, 0.32), 0 2px 10px rgba(0, 180, 255, 0.22);
+}
+.ny-greeting-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  text-align: center;
+  padding: 0.95rem 1.1rem;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 12% 28%, rgba(255, 230, 0, 0.35) 0 18%, transparent 19%),
+    radial-gradient(circle at 88% 22%, rgba(0, 230, 180, 0.35) 0 15%, transparent 16%),
+    radial-gradient(circle at 76% 82%, rgba(255, 90, 170, 0.35) 0 16%, transparent 17%),
+    radial-gradient(circle at 24% 80%, rgba(0, 180, 255, 0.32) 0 14%, transparent 15%),
+    linear-gradient(125deg, #2b1055 0%, #6a11cb 45%, #ff2e7a 100%);
+}
+.ny-greeting-text {
+  font-size: clamp(1.45rem, 5.6vw, 2.25rem);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  background: linear-gradient(90deg, #fff59d 0%, #ffffff 30%, #a7ffeb 60%, #ffd1ff 85%, #fff59d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.42));
+}
+.ny-sparkle {
+  font-size: clamp(1.2rem, 4.5vw, 1.75rem);
+  line-height: 1;
+}
+@keyframes nyRainbow {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-greeting { animation: none; }
+}
+
 /* =============================================
    Holiday banner — SEASONAL
    Driven by HOLIDAY_BANNER in js/config.js. Setting that to null removes
