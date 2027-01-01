@@ -147,7 +147,7 @@ function getOrCreateCalModal(member) {
   let dlg = document.getElementById('cal-feed-modal')
   if (dlg) dlg.remove()
 
-  const { httpsUrl, webcalUrl, googleUrl } = calendarFeedUrls(member.id)
+  const { httpsUrl, webcalUrl } = calendarFeedUrls(member.id)
 
   dlg = document.createElement('dialog')
   dlg.id = 'cal-feed-modal'
@@ -162,23 +162,26 @@ function getOrCreateCalModal(member) {
     </div>
     <div class="padel-modal-body">
       <p class="cal-feed-desc">
-        Pick your calendar app below. Only <strong>your</strong> matches appear on your calendar, and any time, club, or sub changes update automatically.
+        Only <strong>your</strong> matches appear on your calendar, and any time, club, or sub changes update automatically.
       </p>
       <div class="cal-feed-btns">
         <a href="${webcalUrl}" class="btn btn-primary cal-feed-btn">
           &#127822; Apple Calendar (iPhone / Mac)
         </a>
-        <a href="${googleUrl}" target="_blank" rel="noopener" class="btn btn-primary cal-feed-btn">
-          &#128197; Google Calendar (Android / Web)
-        </a>
         <button type="button" class="btn btn-secondary cal-feed-btn" id="cal-feed-copy">
-          &#128203; Copy Calendar Feed URL
+          &#128203; Copy Calendar Feed URL (Google / Outlook)
         </button>
       </div>
       <div class="cal-feed-copied" id="cal-feed-copied" aria-live="polite"></div>
-      <p class="cal-feed-note">
-        <strong>Note:</strong> Apple Calendar refreshes every ~15&ndash;60 min. Google Calendar checks subscribed feeds once or twice a day (if Android opens the Calendar app without adding it, copy the URL above and paste it in Google Calendar &rarr; From URL).
-      </p>
+      <div class="cal-feed-note">
+        <strong>How to add to Google Calendar (Android / Gmail):</strong>
+        <ol class="push-steps" style="margin-top:0.35rem;">
+          <li>Tap <strong>Copy Calendar Feed URL</strong> above.</li>
+          <li>On a computer, open <strong>calendar.google.com</strong> (on Android, open a Chrome <strong>Incognito tab</strong> with <strong>Desktop site</strong> checked so the app doesn&rsquo;t intercept it).</li>
+          <li>Go to <strong>&#9881; Settings &rarr; Add calendar &rarr; From URL</strong>, paste the link, and tap <strong>Add calendar</strong>.</li>
+          <li>In the Google Calendar phone app, open <strong>Settings &rarr; Show more</strong>, tap <strong>WBP League</strong>, and turn <strong>Sync</strong> ON.</li>
+        </ol>
+      </div>
     </div>
   `
   document.body.appendChild(dlg)
