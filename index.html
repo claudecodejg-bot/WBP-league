@@ -71,9 +71,14 @@
 
 <main class="main-wide">
 
-  <!-- Temporary breaking / weather alert. Placed at the very top so async
-       sections below it (write-up, availability nudge) never shove it off
-       the screen on mobile. Driven by BREAKING_NEWS in js/config.js. -->
+  <!-- Next match night's schedule & quick actions — #1 at the top whenever
+       courts are posted so members see their court immediately. Empty when
+       no schedule is up (or a night is canceled). -->
+  <div id="home-actions"></div>
+  <div id="upcoming-container"></div>
+
+  <!-- Temporary breaking / weather alert or announcement. Driven by
+       BREAKING_NEWS in js/config.js. -->
   <div id="breaking-container"></div>
 
   <!-- Seasonal. Driven by HOLIDAY_BANNER in js/config.js; set that to
@@ -114,14 +119,6 @@
        Comes from writeups/writeups-data.js; the rest are on writeups.html.
        Empty when the next week's pairings are up. -->
   <div id="writeup-container"></div>
-
-  <!-- Shortcuts to the Results page. Their own row, above the courts: they
-       used to be drawn inside the night's card, which meant every way that
-       card can come down took them with it. -->
-  <div id="home-actions"></div>
-
-  <!-- Next match night's courts (filled by JS; hidden when none scheduled) -->
-  <div id="upcoming-container"></div>
 
   <!-- League Padel pickup games & scheduler -->
   <div id="padel-container"></div>
