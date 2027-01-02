@@ -10,7 +10,7 @@
 //    - Player 8 locks in Court 2 (and pings the organizer!), and so on.
 
 import { supabase, escapeHtml as esc } from './supabase-client.js?v=f799637d'
-import { toISODate } from './season-weeks.js?v=2e23cd94'
+import { toISODate } from './season-weeks.js?v=610c1ada'
 
 export const PADEL_LOCATIONS = ['The Sports Haus', 'Ox Ridge']
 

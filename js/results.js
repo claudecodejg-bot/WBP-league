@@ -3,8 +3,8 @@
 // =============================================
 
 import { supabase, fetchAllMatches, connectionErrorHtml, escapeHtml } from './supabase-client.js?v=f799637d'
-import { CURRENT_SEASON } from './config.js?v=e40fbdd9'
-import { isWinner, matchScore, fmt, winnerFirst } from './scoring.js?v=eefa5a81'
+import { CURRENT_SEASON } from './config.js?v=0b4a54ec'
+import { isWinner, matchScore, fmt, winnerFirst } from './scoring.js?v=c2f09b47'
 
 // Members + all matches are fetched once and cached, so switching seasons
 // re-renders instantly from memory. Pass { refresh: true } after inserting
