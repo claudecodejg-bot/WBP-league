@@ -138,13 +138,7 @@ export const CANCELED_NIGHTS = ['2026-12-14', '2026-12-28']
 //     width: 693, height: 1500,
 //     hotspot: { x: 50, y: 62, label: 'Tap the jersey', says: 'something' }
 //   }
-export const HOLIDAY_BANNER = {
-  src:      'banners/palm-desert-2026.jpg',
-  alt:      'Sunny desert golf course collage reading Happy Holidays from Palm Desert! Best, The Commish',
-  portrait: true,
-  width:    1000,
-  height:   1778
-}
+export const HOLIDAY_BANNER = null
 
 // ── Web Push Notifications (Phone App Alerts) ───────────────────────────
 // Public VAPID key (safe to publish). The matching private key lives ONLY

@@ -79,8 +79,8 @@
 
 <script type="module">
   import { requireLogin, getCurrentMember, initNav } from './js/auth.js?v=6b256bc3'
-  import { UNOFFICIAL_WEEKS } from './js/config.js?v=5aa34992'
-  import { upcomingWeeks, isUnofficialWeek } from './js/season-weeks.js?v=2f45adfc'
+  import { UNOFFICIAL_WEEKS } from './js/config.js?v=e40fbdd9'
+  import { upcomingWeeks, isUnofficialWeek } from './js/season-weeks.js?v=2e23cd94'
 
   // First Monday that counts towards the standings: the one after the last
   // warm-up week. Only shown while a warm-up week is still on the form —
@@ -99,7 +99,7 @@
       'Please fill in the warm-up weeks too, so we can set the courts.'
     el.hidden = false
   }
-  import { loadAvailability, loadAvailabilityTally, loadAdminAvailability } from './js/availability.js?v=cfac0cae'
+  import { loadAvailability, loadAvailabilityTally, loadAdminAvailability } from './js/availability.js?v=af2c1f0c'
 
   ;(async () => {
     initNav('availability')

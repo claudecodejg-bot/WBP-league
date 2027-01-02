@@ -10,7 +10,7 @@
 //     been added to the Home Screen and opened from that icon.
 
 import { supabase, escapeHtml as esc } from './supabase-client.js?v=f799637d'
-import { PUSH_VAPID_PUBLIC_KEY } from './config.js?v=5aa34992'
+import { PUSH_VAPID_PUBLIC_KEY } from './config.js?v=e40fbdd9'
 
 const DISMISS_KEY  = 'wbpPushPromptDismissedAt'
 const DISMISS_DAYS = 14
